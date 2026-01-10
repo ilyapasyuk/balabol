@@ -56,13 +56,13 @@ export default function ChatWindow({
 
   return (
     <div className="flex-1 flex flex-col min-w-0">
-      <div className="bg-white border-b border-gray-200 p-3 md:p-4">
-        <div className="flex items-center justify-between mb-2">
+      <div className="bg-white border-b border-gray-200 p-3 md:p-4 sticky top-0 z-10 md:static shadow-sm md:shadow-none">
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 flex-1 min-w-0">
             {onBack && (
               <button
                 onClick={onBack}
-                className="md:hidden text-gray-600 hover:text-gray-800 text-xl font-bold mr-2 flex-shrink-0"
+                className="md:hidden text-gray-600 hover:text-gray-800 text-xl font-bold mr-2 flex-shrink-0 touch-manipulation"
                 type="button"
               >
                 ←
@@ -83,7 +83,7 @@ export default function ChatWindow({
             {chat.type === 'group' && (
               <button
                 onClick={() => setIsAddParticipantsModalOpen(true)}
-                className="px-2 md:px-4 py-1.5 md:py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors text-sm"
+                className="px-2 md:px-4 py-1.5 md:py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors text-sm touch-manipulation"
                 type="button"
               >
                 <span className="hidden md:inline">+ Добавить</span>
@@ -92,7 +92,7 @@ export default function ChatWindow({
             )}
             <button
               onClick={onStartVideoCall}
-              className="px-2 md:px-4 py-1.5 md:py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm"
+              className="px-2 md:px-4 py-1.5 md:py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm touch-manipulation"
               type="button"
             >
               <span className="hidden md:inline">Видеозвонок</span>
