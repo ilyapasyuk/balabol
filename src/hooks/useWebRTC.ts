@@ -24,6 +24,7 @@ export function useWebRTC(): UseWebRTCReturn {
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
   const remoteStreamRef = useRef<MediaStream | null>(null);
+  const pendingIceCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
 
   const getPeerConnection = useCallback(() => {
     if (!peerConnectionRef.current) {
@@ -135,9 +136,30 @@ export function useWebRTC(): UseWebRTCReturn {
     setLocalStream(null);
     setRemoteStream(null);
     remoteStreamRef.current = null;
+    pendingIceCandidatesRef.current = [];
     setIsCallActive(false);
     console.log('Звонок завершен');
   }, []);
+
+  const applyPendingIceCandidates = useCallback(async () => {
+    const pc = getPeerConnection();
+    if (!pc || pendingIceCandidatesRef.current.length === 0) return;
+
+    console.log('Применяем', pendingIceCandidatesRef.current.length, 'отложенных ICE кандидатов');
+    const candidates = [...pendingIceCandidatesRef.current];
+    pendingIceCandidatesRef.current = [];
+
+    for (const candidate of candidates) {
+      try {
+        if (pc.remoteDescription && candidate.candidate) {
+          await pc.addIceCandidate(new RTCIceCandidate(candidate));
+          console.log('Отложенный ICE candidate применен');
+        }
+      } catch (error) {
+        console.error('Ошибка применения отложенного ICE candidate:', error);
+      }
+    }
+  }, [getPeerConnection]);
 
   const createOffer = useCallback(async () => {
     const pc = getPeerConnection();
@@ -178,6 +200,11 @@ export function useWebRTC(): UseWebRTCReturn {
       await pc.setLocalDescription(answer);
       console.log('Local description установлен');
       
+      // Применяем отложенные ICE кандидаты
+      setTimeout(() => {
+        applyPendingIceCandidates();
+      }, 100);
+      
       console.log('После создания answer:', {
         senders: pc.getSenders().length,
         receivers: pc.getReceivers().length,
@@ -185,7 +212,7 @@ export function useWebRTC(): UseWebRTCReturn {
       
       return answer;
     },
-    [getPeerConnection],
+    [getPeerConnection, applyPendingIceCandidates],
   );
 
   const answerCall = useCallback(
@@ -204,15 +231,22 @@ export function useWebRTC(): UseWebRTCReturn {
   const addIceCandidate = useCallback(
     async (candidate: RTCIceCandidateInit) => {
       const pc = getPeerConnection();
-      if (pc && candidate.candidate) {
-        try {
-          console.log('Добавляем ICE candidate:', candidate.candidate.substring(0, 50));
-          await pc.addIceCandidate(new RTCIceCandidate(candidate));
-          console.log('ICE candidate добавлен');
-        } catch (error) {
-          console.error('Ошибка добавления ICE candidate:', error);
-          // Не бросаем ошибку, так как некоторые кандидаты могут быть устаревшими
-        }
+      if (!pc || !candidate.candidate) return;
+
+      // Если remote description еще не установлен, сохраняем кандидата в очередь
+      if (!pc.remoteDescription) {
+        console.log('Remote description еще не установлен, сохраняем ICE candidate в очередь');
+        pendingIceCandidatesRef.current.push(candidate);
+        return;
+      }
+
+      try {
+        console.log('Добавляем ICE candidate:', candidate.candidate.substring(0, 50));
+        await pc.addIceCandidate(new RTCIceCandidate(candidate));
+        console.log('ICE candidate добавлен');
+      } catch (error) {
+        console.error('Ошибка добавления ICE candidate:', error);
+        // Не бросаем ошибку, так как некоторые кандидаты могут быть устаревшими
       }
     },
     [getPeerConnection],
@@ -226,6 +260,8 @@ export function useWebRTC(): UseWebRTCReturn {
         const currentState = pc.remoteDescription;
         if (currentState) {
           console.log('Remote description уже установлен:', currentState.type);
+          // Применяем отложенные кандидаты
+          applyPendingIceCandidates();
           // Проверяем треки даже если description уже установлен
           const receivers = pc.getReceivers();
           if (receivers.length > 0 && !remoteStreamRef.current) {
@@ -242,6 +278,11 @@ export function useWebRTC(): UseWebRTCReturn {
         
         await pc.setRemoteDescription(new RTCSessionDescription(description));
         console.log('Remote description (answer) установлен успешно');
+        
+        // Применяем отложенные ICE кандидаты
+        setTimeout(() => {
+          applyPendingIceCandidates();
+        }, 100);
         
         // Проверяем существующие треки после установки
         setTimeout(() => {
@@ -274,7 +315,7 @@ export function useWebRTC(): UseWebRTCReturn {
         throw error;
       }
     },
-    [getPeerConnection],
+    [getPeerConnection, applyPendingIceCandidates],
   );
 
   const sendIceCandidate = useCallback(

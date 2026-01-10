@@ -62,12 +62,22 @@ export default function VideoCall({
   useEffect(() => {
     if (remoteVideoRef.current) {
       if (remoteStream) {
-        remoteVideoRef.current.srcObject = remoteStream;
-        remoteVideoRef.current.play().catch((error) => {
-          console.error('Ошибка воспроизведения удаленного видео:', error);
-        });
+        console.log('Устанавливаем remoteStream в video элемент:', remoteStream.getTracks().length, 'треков');
+        const currentSrc = remoteVideoRef.current.srcObject;
+        if (currentSrc !== remoteStream) {
+          remoteVideoRef.current.srcObject = remoteStream;
+          remoteVideoRef.current.play()
+            .then(() => {
+              console.log('Удаленное видео воспроизводится');
+            })
+            .catch((error) => {
+              console.error('Ошибка воспроизведения удаленного видео:', error);
+            });
+        }
       } else {
-        remoteVideoRef.current.srcObject = null;
+        if (remoteVideoRef.current.srcObject) {
+          remoteVideoRef.current.srcObject = null;
+        }
       }
     }
   }, [remoteStream]);
