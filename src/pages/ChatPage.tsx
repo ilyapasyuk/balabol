@@ -39,10 +39,11 @@ export default function ChatPage() {
               await addParticipantsToChat(chatId, participantIds);
             }}
           />
-          {isVideoCallActive && (
+          {isVideoCallActive && selectedChat && (
             <VideoCall
               chatId={selectedChatId}
               userId={user.uid}
+              participants={selectedChat.participants}
               onClose={() => setIsVideoCallActive(false)}
             />
           )}

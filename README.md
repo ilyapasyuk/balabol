@@ -31,6 +31,14 @@ bun install
 bun run dev
 ```
 
+Сервер будет доступен по:
+- `http://localhost:5173` - локальный доступ
+- `http://[ваш-ip]:5173` - доступ по сети (для тестирования на других устройствах)
+
+Чтобы узнать ваш IP адрес:
+- macOS/Linux: `ifconfig | grep "inet "` или `ip addr show`
+- Windows: `ipconfig`
+
 ## Сборка
 
 ```bash

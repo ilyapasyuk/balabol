@@ -6,7 +6,9 @@
 
 2. **Authentication:**
    - Включите Google провайдер
-   - Добавьте авторизованные домены
+   - Для разработки: домены добавлять не нужно (localhost работает автоматически)
+   - Для продакшена: добавьте ваш домен в Authentication → Settings → Authorized domains
+   - Подробнее см. `FIREBASE_DOMAINS.md`
 
 3. **Realtime Database:**
    - Создайте базу данных в режиме тестирования

@@ -7,6 +7,7 @@ import type { CallOffer } from '../types';
 interface VideoCallProps {
   chatId: string;
   userId: string;
+  participants: string[];
   onClose: () => void;
 }
 
@@ -17,7 +18,12 @@ interface VideoCallProps {
 
 
 
-export default function VideoCall({ chatId, userId, onClose }: VideoCallProps) {
+export default function VideoCall({
+  chatId,
+  userId,
+  participants,
+  onClose,
+}: VideoCallProps) {
   const {
     localStream,
     remoteStream,
@@ -28,12 +34,17 @@ export default function VideoCall({ chatId, userId, onClose }: VideoCallProps) {
     createAnswer,
     addIceCandidate,
     setRemoteDescription,
+    sendIceCandidate,
   } = useWebRTC();
 
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const [isInitiator, setIsInitiator] = useState(false);
   const callRef = useRef<ReturnType<typeof onValue> | null>(null);
+  const processedOffersRef = useRef<Set<string>>(new Set());
+
+  // Определяем ID другого участника
+  const otherParticipantId = participants.find((id) => id !== userId);
 
   useEffect(() => {
     if (localStream && localVideoRef.current) {
@@ -48,33 +59,43 @@ export default function VideoCall({ chatId, userId, onClose }: VideoCallProps) {
   }, [remoteStream]);
 
   useEffect(() => {
+    if (!otherParticipantId) return;
+
     const callsRef = ref(database, `calls/${chatId}`);
     callRef.current = onValue(callsRef, async (snapshot) => {
       const data = snapshot.val();
       if (!data) return;
 
       const offers = Object.values(data) as CallOffer[];
-      const latestOffer = offers
-        .filter((offer) => offer.to === userId)
-        .sort((a, b) => b.timestamp - a.timestamp)[0];
+      const offersForMe = offers.filter((offer) => offer.to === userId);
 
-      if (!latestOffer) return;
+      for (const offer of offersForMe) {
+        const offerKey = `${offer.type}-${offer.from}-${offer.timestamp}`;
+        if (processedOffersRef.current.has(offerKey)) continue;
+        processedOffersRef.current.add(offerKey);
 
-      if (latestOffer.type === 'offer' && !isCallActive) {
-        setIsInitiator(false);
-        await startCall();
-        const answer = await createAnswer(latestOffer.data as RTCSessionDescriptionInit);
-        await push(callsRef, {
-          type: 'answer',
-          from: userId,
-          to: latestOffer.from,
-          data: answer,
-          timestamp: Date.now(),
-        });
-      } else if (latestOffer.type === 'answer' && isInitiator && isCallActive) {
-        await setRemoteDescription(latestOffer.data as RTCSessionDescriptionInit);
-      } else if (latestOffer.type === 'ice-candidate') {
-        await addIceCandidate(latestOffer.data as RTCIceCandidateInit);
+        try {
+          if (offer.type === 'offer' && !isCallActive && offer.from === otherParticipantId) {
+            setIsInitiator(false);
+            await startCall();
+            const answer = await createAnswer(offer.data as RTCSessionDescriptionInit);
+            await push(callsRef, {
+              type: 'answer',
+              from: userId,
+              to: offer.from,
+              data: answer,
+              timestamp: Date.now(),
+            });
+            // Настраиваем отправку ICE кандидатов для ответчика
+            sendIceCandidate?.(chatId, userId, otherParticipantId);
+          } else if (offer.type === 'answer' && isInitiator && isCallActive && offer.from === otherParticipantId) {
+            await setRemoteDescription(offer.data as RTCSessionDescriptionInit);
+          } else if (offer.type === 'ice-candidate' && offer.from === otherParticipantId) {
+            await addIceCandidate(offer.data as RTCIceCandidateInit);
+          }
+        } catch (error) {
+          console.error('Ошибка обработки сигнала:', error);
+        }
       }
     });
 
@@ -83,9 +104,21 @@ export default function VideoCall({ chatId, userId, onClose }: VideoCallProps) {
         off(callsRef, 'value', callRef.current);
       }
     };
-  }, [chatId, userId, isCallActive, isInitiator, startCall, createAnswer, addIceCandidate]);
+  }, [
+    chatId,
+    userId,
+    otherParticipantId,
+    isCallActive,
+    isInitiator,
+    startCall,
+    createAnswer,
+    addIceCandidate,
+    setRemoteDescription,
+  ]);
 
   const handleStartCall = async () => {
+    if (!otherParticipantId) return;
+
     setIsInitiator(true);
     await startCall();
     const offer = await createOffer();
@@ -93,10 +126,13 @@ export default function VideoCall({ chatId, userId, onClose }: VideoCallProps) {
     await push(callsRef, {
       type: 'offer',
       from: userId,
-      to: chatId,
+      to: otherParticipantId,
       data: offer,
       timestamp: Date.now(),
     });
+
+    // Настраиваем отправку ICE кандидатов
+    sendIceCandidate?.(chatId, userId, otherParticipantId);
   };
 
   const handleEndCall = () => {

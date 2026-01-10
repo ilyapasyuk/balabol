@@ -1,4 +1,6 @@
 import { useRef, useState, useCallback } from 'react';
+import { ref, push } from 'firebase/database';
+import { database } from '../config/firebase';
 
 interface UseWebRTCReturn {
   localStream: MediaStream | null;
@@ -11,6 +13,7 @@ interface UseWebRTCReturn {
   createAnswer: (offer: RTCSessionDescriptionInit) => Promise<RTCSessionDescriptionInit>;
   addIceCandidate: (candidate: RTCIceCandidateInit) => Promise<void>;
   setRemoteDescription: (description: RTCSessionDescriptionInit) => Promise<void>;
+  sendIceCandidate?: (chatId: string, from: string, to: string) => void;
   getPeerConnection: () => RTCPeerConnection | null;
 }
 
@@ -34,11 +37,7 @@ export function useWebRTC(): UseWebRTCReturn {
         setRemoteStream(event.streams[0]);
       };
 
-      pc.onicecandidate = (event) => {
-        if (event.candidate) {
-          // Отправка кандидата через Firebase
-        }
-      };
+      pc.onicecandidate = null; // Будет установлен позже
 
       peerConnectionRef.current = pc;
     }
@@ -129,6 +128,27 @@ export function useWebRTC(): UseWebRTCReturn {
     [getPeerConnection],
   );
 
+  const sendIceCandidate = useCallback(
+    (chatId: string, from: string, to: string) => {
+      const pc = getPeerConnection();
+      if (!pc) return;
+
+      pc.onicecandidate = async (event) => {
+        if (event.candidate) {
+          const callsRef = ref(database, `calls/${chatId}`);
+          await push(callsRef, {
+            type: 'ice-candidate',
+            from,
+            to,
+            data: event.candidate.toJSON(),
+            timestamp: Date.now(),
+          });
+        }
+      };
+    },
+    [getPeerConnection],
+  );
+
   return {
     localStream,
     remoteStream,
@@ -140,6 +160,7 @@ export function useWebRTC(): UseWebRTCReturn {
     createAnswer,
     addIceCandidate,
     setRemoteDescription,
+    sendIceCandidate,
     getPeerConnection: () => peerConnectionRef.current,
   };
 }

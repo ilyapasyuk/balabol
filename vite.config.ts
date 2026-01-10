@@ -9,4 +9,9 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  server: {
+    host: '0.0.0.0', // Доступ по IP адресу
+    port: 5173,
+    strictPort: false, // Позволяет использовать другой порт, если 5173 занят
+  },
 });
