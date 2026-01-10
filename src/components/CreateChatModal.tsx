@@ -1,6 +1,6 @@
+import type { User } from 'firebase/auth';
 import { useState } from 'react';
 import { useChats } from '../hooks/useChats';
-import { User } from 'firebase/auth';
 
 interface CreateChatModalProps {
   isOpen: boolean;
@@ -22,11 +22,6 @@ export default function CreateChatModal({ isOpen, onClose, currentUser }: Create
 
     setLoading(true);
     try {
-      const emails = participantEmails
-        .split(',')
-        .map((email) => email.trim())
-        .filter(Boolean);
-
       // В реальном приложении здесь нужно получить userId по email
       // Для примера используем пустой массив
       await createGroupChat(chatName.trim(), currentUser.uid, []);
@@ -46,8 +41,11 @@ export default function CreateChatModal({ isOpen, onClose, currentUser }: Create
         <h2 className="text-xl font-semibold mb-4">Создать групповой чат</h2>
         <form onSubmit={handleSubmit}>
           <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">Название чата</label>
+            <label htmlFor="chat-name" className="block text-sm font-medium text-gray-700 mb-2">
+              Название чата
+            </label>
             <input
+              id="chat-name"
               type="text"
               value={chatName}
               onChange={(e) => setChatName(e.target.value)}
@@ -57,10 +55,14 @@ export default function CreateChatModal({ isOpen, onClose, currentUser }: Create
             />
           </div>
           <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label
+              htmlFor="participant-emails"
+              className="block text-sm font-medium text-gray-700 mb-2"
+            >
               Участники (email через запятую)
             </label>
             <input
+              id="participant-emails"
               type="text"
               value={participantEmails}
               onChange={(e) => setParticipantEmails(e.target.value)}

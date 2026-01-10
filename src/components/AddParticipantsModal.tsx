@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import type { User } from 'firebase/auth';
+import { useState } from 'react';
 import { useFriends } from '../hooks/useFriends';
 import LoadingSpinner from './LoadingSpinner';
 
@@ -16,7 +16,6 @@ export default function AddParticipantsModal({
   isOpen,
   onClose,
   currentUser,
-  chatId,
   existingParticipants,
   onAddParticipants,
 }: AddParticipantsModalProps) {
@@ -28,9 +27,7 @@ export default function AddParticipantsModal({
   if (!isOpen) return null;
 
   // Фильтруем друзей, которые еще не в чате
-  const availableFriends = friends.filter(
-    (friend) => !existingParticipants.includes(friend.uid)
-  );
+  const availableFriends = friends.filter((friend) => !existingParticipants.includes(friend.uid));
 
   const handleToggleFriend = (friendId: string) => {
     const newSelected = new Set(selectedFriends);
@@ -70,9 +67,7 @@ export default function AddParticipantsModal({
             <LoadingSpinner />
           </div>
         ) : availableFriends.length === 0 ? (
-          <div className="p-4 text-center text-gray-500">
-            Все ваши друзья уже в этом чате
-          </div>
+          <div className="p-4 text-center text-gray-500">Все ваши друзья уже в этом чате</div>
         ) : (
           <>
             <div className="flex-1 overflow-y-auto mb-4">
@@ -113,9 +108,7 @@ export default function AddParticipantsModal({
             </div>
 
             {error && (
-              <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-lg text-sm">
-                {error}
-              </div>
+              <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>
             )}
 
             <div className="flex gap-2 justify-end">
@@ -142,4 +135,3 @@ export default function AddParticipantsModal({
     </div>
   );
 }
-
