@@ -23,6 +23,7 @@ export function useWebRTC(): UseWebRTCReturn {
   const [isCallActive, setIsCallActive] = useState(false);
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
+  const remoteStreamRef = useRef<MediaStream | null>(null);
 
   const getPeerConnection = useCallback(() => {
     if (!peerConnectionRef.current) {
@@ -34,9 +35,34 @@ export function useWebRTC(): UseWebRTCReturn {
       });
 
       pc.ontrack = (event) => {
+        console.log('=== ONTRACK EVENT ===');
         console.log('Получен удаленный поток:', event.streams.length, 'потоков');
+        console.log('Трек:', event.track.kind, event.track.id, 'enabled:', event.track.enabled, 'readyState:', event.track.readyState);
+        
         if (event.streams && event.streams.length > 0) {
-          setRemoteStream(event.streams[0]);
+          const stream = event.streams[0];
+          console.log('Устанавливаем удаленный поток с', stream.getTracks().length, 'треками');
+          
+          // Если уже есть поток, добавляем треки к нему
+          if (remoteStreamRef.current) {
+            event.track && remoteStreamRef.current.addTrack(event.track);
+            console.log('Трек добавлен к существующему потоку');
+          } else {
+            remoteStreamRef.current = stream;
+            setRemoteStream(stream);
+            console.log('Новый поток установлен');
+          }
+        } else if (event.track) {
+          // Если потоков нет, создаем новый поток из трека
+          if (remoteStreamRef.current) {
+            remoteStreamRef.current.addTrack(event.track);
+            console.log('Трек добавлен к существующему потоку (без streams)');
+          } else {
+            const stream = new MediaStream([event.track]);
+            remoteStreamRef.current = stream;
+            console.log('Создан новый поток из трека');
+            setRemoteStream(stream);
+          }
         }
       };
 
@@ -108,23 +134,55 @@ export function useWebRTC(): UseWebRTCReturn {
     }
     setLocalStream(null);
     setRemoteStream(null);
+    remoteStreamRef.current = null;
     setIsCallActive(false);
     console.log('Звонок завершен');
   }, []);
 
   const createOffer = useCallback(async () => {
     const pc = getPeerConnection();
-    const offer = await pc.createOffer();
+    console.log('Создаем offer, текущее состояние:', {
+      localDescription: pc.localDescription?.type,
+      remoteDescription: pc.remoteDescription?.type,
+      connectionState: pc.connectionState,
+    });
+    const offer = await pc.createOffer({
+      offerToReceiveAudio: true,
+      offerToReceiveVideo: true,
+    });
+    console.log('Offer создан, устанавливаем local description');
     await pc.setLocalDescription(offer);
+    console.log('Local description установлен');
     return offer;
   }, [getPeerConnection]);
 
   const createAnswer = useCallback(
     async (offer: RTCSessionDescriptionInit) => {
       const pc = getPeerConnection();
+      console.log('Создаем answer, текущее состояние:', {
+        localDescription: pc.localDescription?.type,
+        remoteDescription: pc.remoteDescription?.type,
+        senders: pc.getSenders().length,
+        receivers: pc.getReceivers().length,
+      });
+      
+      console.log('Устанавливаем remote description (offer):', offer.type);
       await pc.setRemoteDescription(new RTCSessionDescription(offer));
-      const answer = await pc.createAnswer();
+      console.log('Remote description установлен, создаем answer');
+      
+      const answer = await pc.createAnswer({
+        offerToReceiveAudio: true,
+        offerToReceiveVideo: true,
+      });
+      console.log('Answer создан, устанавливаем local description');
       await pc.setLocalDescription(answer);
+      console.log('Local description установлен');
+      
+      console.log('После создания answer:', {
+        senders: pc.getSenders().length,
+        receivers: pc.getReceivers().length,
+      });
+      
       return answer;
     },
     [getPeerConnection],
@@ -147,7 +205,14 @@ export function useWebRTC(): UseWebRTCReturn {
     async (candidate: RTCIceCandidateInit) => {
       const pc = getPeerConnection();
       if (pc && candidate.candidate) {
-        await pc.addIceCandidate(new RTCIceCandidate(candidate));
+        try {
+          console.log('Добавляем ICE candidate:', candidate.candidate.substring(0, 50));
+          await pc.addIceCandidate(new RTCIceCandidate(candidate));
+          console.log('ICE candidate добавлен');
+        } catch (error) {
+          console.error('Ошибка добавления ICE candidate:', error);
+          // Не бросаем ошибку, так как некоторые кандидаты могут быть устаревшими
+        }
       }
     },
     [getPeerConnection],
@@ -156,7 +221,58 @@ export function useWebRTC(): UseWebRTCReturn {
   const setRemoteDescription = useCallback(
     async (description: RTCSessionDescriptionInit) => {
       const pc = getPeerConnection();
-      await pc.setRemoteDescription(new RTCSessionDescription(description));
+      console.log('Устанавливаем remote description (answer):', description.type);
+      try {
+        const currentState = pc.remoteDescription;
+        if (currentState) {
+          console.log('Remote description уже установлен:', currentState.type);
+          // Проверяем треки даже если description уже установлен
+          const receivers = pc.getReceivers();
+          if (receivers.length > 0 && !remoteStreamRef.current) {
+            const tracks = receivers.map((r) => r.track).filter(Boolean) as MediaStreamTrack[];
+            if (tracks.length > 0) {
+              const stream = new MediaStream(tracks);
+              remoteStreamRef.current = stream;
+              setRemoteStream(stream);
+              console.log('Создан поток из существующих треков (уже установлен):', tracks.length);
+            }
+          }
+          return;
+        }
+        
+        await pc.setRemoteDescription(new RTCSessionDescription(description));
+        console.log('Remote description (answer) установлен успешно');
+        
+        // Проверяем существующие треки после установки
+        setTimeout(() => {
+          const receivers = pc.getReceivers();
+          console.log('Проверка receivers после установки:', receivers.length);
+          if (receivers.length > 0) {
+            const tracks = receivers.map((r) => r.track).filter(Boolean) as MediaStreamTrack[];
+            if (tracks.length > 0) {
+              if (!remoteStreamRef.current) {
+                const stream = new MediaStream(tracks);
+                remoteStreamRef.current = stream;
+                console.log('Создан поток из существующих треков:', tracks.length);
+                setRemoteStream(stream);
+              } else if (remoteStreamRef.current) {
+                // Добавляем новые треки к существующему потоку
+                const currentStream = remoteStreamRef.current;
+                tracks.forEach((track) => {
+                  if (!currentStream.getTracks().includes(track)) {
+                    currentStream.addTrack(track);
+                    console.log('Трек добавлен к существующему потоку');
+                  }
+                });
+                setRemoteStream(new MediaStream(currentStream.getTracks()));
+              }
+            }
+          }
+        }, 200);
+      } catch (error) {
+        console.error('Ошибка установки remote description:', error);
+        throw error;
+      }
     },
     [getPeerConnection],
   );

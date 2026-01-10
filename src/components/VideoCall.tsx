@@ -92,9 +92,15 @@ export default function VideoCall({
           if (offer.type === 'offer' && !isCallActive && offer.from === otherParticipantId) {
             console.log('Получен offer, отвечаем...');
             setIsInitiator(false);
+            
+            // Сначала получаем локальный поток и добавляем треки
             await startCall();
             console.log('Локальный поток получен для ответа');
             
+            // Небольшая задержка для стабилизации
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            
+            // Теперь создаем answer (треки уже добавлены)
             const answer = await createAnswer(offer.data as RTCSessionDescriptionInit);
             console.log('Answer создан:', answer.type);
             
