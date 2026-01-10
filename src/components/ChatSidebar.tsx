@@ -2,7 +2,10 @@ import type { User } from 'firebase/auth';
 import { useState } from 'react';
 import type { Chat } from '../types';
 import CreateChatModal from './CreateChatModal';
+import AddFriendModal from './AddFriendModal';
+import FriendsList from './FriendsList';
 import LoadingSpinner from './LoadingSpinner';
+import { useFriends } from '../hooks/useFriends';
 
 interface ChatSidebarProps {
   chats: Chat[];
@@ -13,6 +16,8 @@ interface ChatSidebarProps {
   onSignOut: () => void;
 }
 
+type Tab = 'chats' | 'friends';
+
 export default function ChatSidebar({
   chats,
   loading,
@@ -21,7 +26,22 @@ export default function ChatSidebar({
   user,
   onSignOut,
 }: ChatSidebarProps) {
+  const [activeTab, setActiveTab] = useState<Tab>('chats');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isAddFriendModalOpen, setIsAddFriendModalOpen] = useState(false);
+  const { friends } = useFriends(user.uid);
+
+  const getChatDisplayName = (chat: Chat) => {
+    if (chat.type === 'private') {
+      const otherParticipantId = chat.participants.find((id) => id !== user.uid);
+      if (otherParticipantId) {
+        const friend = friends.find((f) => f.uid === otherParticipantId);
+        return friend?.displayName || friend?.email || otherParticipantId;
+      }
+      return 'Приватный чат';
+    }
+    return chat.name || 'Групповой чат';
+  };
 
   return (
     <>
@@ -37,47 +57,82 @@ export default function ChatSidebar({
           </button>
         </div>
 
-        <div className="p-4 border-b border-gray-200">
+        <div className="border-b border-gray-200 flex">
           <button
             type="button"
-            onClick={() => setIsCreateModalOpen(true)}
-            className="w-full px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+            onClick={() => setActiveTab('chats')}
+            className={`flex-1 px-4 py-2 text-sm font-medium transition-colors ${
+              activeTab === 'chats'
+                ? 'text-blue-600 border-b-2 border-blue-600'
+                : 'text-gray-600 hover:text-gray-800'
+            }`}
           >
-            + Создать чат
+            Чаты
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('friends')}
+            className={`flex-1 px-4 py-2 text-sm font-medium transition-colors ${
+              activeTab === 'friends'
+                ? 'text-blue-600 border-b-2 border-blue-600'
+                : 'text-gray-600 hover:text-gray-800'
+            }`}
+          >
+            Друзья
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto">
-          {loading ? (
-            <div className="flex justify-center p-4">
-              <LoadingSpinner />
-            </div>
-          ) : chats.length === 0 ? (
-            <div className="p-4 text-center text-gray-500">Нет чатов. Создайте новый чат.</div>
+        <div className="p-4 border-b border-gray-200">
+          {activeTab === 'chats' ? (
+            <button
+              type="button"
+              onClick={() => setIsCreateModalOpen(true)}
+              className="w-full px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+            >
+              + Создать групповой чат
+            </button>
           ) : (
-            <div className="divide-y divide-gray-200">
-              {chats.map((chat) => (
-                <button
-                  type="button"
-                  key={chat.id}
-                  onClick={() => onSelectChat(chat.id)}
-                  className={`w-full p-4 text-left hover:bg-gray-50 transition-colors ${
-                    selectedChatId === chat.id ? 'bg-blue-50' : ''
-                  }`}
-                >
-                  <div className="font-semibold text-gray-800">
-                    {chat.type === 'private'
-                      ? chat.participants.filter((id) => id !== user.uid).join(', ')
-                      : chat.name || 'Групповой чат'}
-                  </div>
-                  <div className="text-sm text-gray-500 mt-1">
-                    {chat.type === 'group'
-                      ? `${chat.participants.length} участников`
-                      : 'Приватный чат'}
-                  </div>
-                </button>
-              ))}
-            </div>
+            <button
+              type="button"
+              onClick={() => setIsAddFriendModalOpen(true)}
+              className="w-full px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+            >
+              + Добавить друга
+            </button>
+          )}
+        </div>
+
+        <div className="flex-1 overflow-y-auto">
+          {activeTab === 'chats' ? (
+            loading ? (
+              <div className="flex justify-center p-4">
+                <LoadingSpinner />
+              </div>
+            ) : chats.length === 0 ? (
+              <div className="p-4 text-center text-gray-500">Нет чатов. Создайте новый чат.</div>
+            ) : (
+              <div className="divide-y divide-gray-200">
+                {chats.map((chat) => (
+                  <button
+                    type="button"
+                    key={chat.id}
+                    onClick={() => onSelectChat(chat.id)}
+                    className={`w-full p-4 text-left hover:bg-gray-50 transition-colors ${
+                      selectedChatId === chat.id ? 'bg-blue-50' : ''
+                    }`}
+                  >
+                  <div className="font-semibold text-gray-800">{getChatDisplayName(chat)}</div>
+                    <div className="text-sm text-gray-500 mt-1">
+                      {chat.type === 'group'
+                        ? `${chat.participants.length} участников`
+                        : 'Приватный чат'}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )
+          ) : (
+            <FriendsList user={user} onSelectChat={onSelectChat} />
           )}
         </div>
 
@@ -102,6 +157,11 @@ export default function ChatSidebar({
       <CreateChatModal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
+        currentUser={user}
+      />
+      <AddFriendModal
+        isOpen={isAddFriendModalOpen}
+        onClose={() => setIsAddFriendModalOpen(false)}
         currentUser={user}
       />
     </>

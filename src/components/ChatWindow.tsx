@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Chat, Message } from '../types';
+import type { User } from 'firebase/auth';
+import { useFriends } from '../hooks/useFriends';
+import AddParticipantsModal from './AddParticipantsModal';
 
 interface ChatWindowProps {
   chat: Chat | undefined;
   messages: Message[];
   onSendMessage: (text: string) => void;
   onStartVideoCall: () => void;
+  currentUser: User;
+  onAddParticipants: (chatId: string, participantIds: string[]) => Promise<void>;
 }
 
 export default function ChatWindow({
@@ -13,9 +18,13 @@ export default function ChatWindow({
   messages,
   onSendMessage,
   onStartVideoCall,
+  currentUser,
+  onAddParticipants,
 }: ChatWindowProps) {
   const [inputText, setInputText] = useState('');
+  const [isAddParticipantsModalOpen, setIsAddParticipantsModalOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const { friends } = useFriends(currentUser.uid);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -29,26 +38,49 @@ export default function ChatWindow({
     }
   };
 
+  const getChatDisplayName = (chat: Chat) => {
+    if (chat.type === 'private') {
+      const otherParticipantId = chat.participants.find((id) => id !== currentUser.uid);
+      if (otherParticipantId) {
+        const friend = friends.find((f) => f.uid === otherParticipantId);
+        return friend?.displayName || friend?.email || otherParticipantId;
+      }
+      return 'Приватный чат';
+    }
+    return chat.name || 'Групповой чат';
+  };
+
   if (!chat) return null;
 
   return (
     <div className="flex-1 flex flex-col">
-      <div className="bg-white border-b border-gray-200 p-4 flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold text-gray-800">
-            {chat.type === 'private' ? chat.participants.join(', ') : chat.name || 'Групповой чат'}
-          </h2>
-          {chat.type === 'group' && (
-            <p className="text-sm text-gray-500">{chat.participants.length} участников</p>
-          )}
+      <div className="bg-white border-b border-gray-200 p-4">
+        <div className="flex items-center justify-between mb-2">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-800">{getChatDisplayName(chat)}</h2>
+            {chat.type === 'group' && (
+              <p className="text-sm text-gray-500">{chat.participants.length} участников</p>
+            )}
+          </div>
+          <div className="flex gap-2">
+            {chat.type === 'group' && (
+              <button
+                onClick={() => setIsAddParticipantsModalOpen(true)}
+                className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+                type="button"
+              >
+                + Добавить
+              </button>
+            )}
+            <button
+              onClick={onStartVideoCall}
+              className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+              type="button"
+            >
+              Видеозвонок
+            </button>
+          </div>
         </div>
-        <button
-          onClick={onStartVideoCall}
-          className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
-          type="button"
-        >
-          Видеозвонок
-        </button>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
@@ -90,6 +122,19 @@ export default function ChatWindow({
           </button>
         </div>
       </form>
+
+      {chat.type === 'group' && (
+        <AddParticipantsModal
+          isOpen={isAddParticipantsModalOpen}
+          onClose={() => setIsAddParticipantsModalOpen(false)}
+          currentUser={currentUser}
+          chatId={chat.id}
+          existingParticipants={chat.participants}
+          onAddParticipants={async (participantIds) => {
+            await onAddParticipants(chat.id, participantIds);
+          }}
+        />
+      )}
     </div>
   );
 }

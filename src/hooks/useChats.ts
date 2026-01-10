@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { ref, onValue, push, set, get, off } from 'firebase/database';
+import { ref, onValue, push, set, get, off, update } from 'firebase/database';
 import { database } from '../config/firebase';
 import type { Chat } from '../types';
 
@@ -89,5 +89,26 @@ export function useChats(userId: string | null) {
     return chatId;
   };
 
-  return { chats, loading, createGroupChat, createPrivateChat };
+  const addParticipantsToChat = async (chatId: string, participantIds: string[]) => {
+    const chatRef = ref(database, `chats/${chatId}`);
+    const snapshot = await get(chatRef);
+
+    if (!snapshot.exists()) {
+      throw new Error('Чат не найден');
+    }
+
+    const chat = snapshot.val();
+    if (chat.type !== 'group') {
+      throw new Error('Можно добавлять участников только в групповые чаты');
+    }
+
+    const currentParticipants = chat.participants || [];
+    const newParticipants = [...new Set([...currentParticipants, ...participantIds])];
+
+    await update(chatRef, {
+      participants: newParticipants,
+    });
+  };
+
+  return { chats, loading, createGroupChat, createPrivateChat, addParticipantsToChat };
 }

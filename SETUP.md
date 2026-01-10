@@ -10,10 +10,29 @@
 
 3. **Realtime Database:**
    - Создайте базу данных в режиме тестирования
+   - Создайте индекс для поиска пользователей по email:
+     - Перейдите в раздел "Indexes" в Firebase Console
+     - Добавьте индекс: путь `users`, поле `email`
    - Настройте правила безопасности:
    ```json
    {
      "rules": {
+       "users": {
+         "$uid": {
+           ".read": "auth != null",
+           ".write": "auth != null && $uid === auth.uid"
+         }
+       },
+       "friends": {
+         "$uid": {
+           ".read": "auth != null && $uid === auth.uid",
+           ".write": "auth != null && $uid === auth.uid",
+           "$friendId": {
+             ".read": "auth != null && $uid === auth.uid",
+             ".write": "auth != null && $uid === auth.uid"
+           }
+         }
+       },
        "chats": {
          "$chatId": {
            ".read": "auth != null && (data.child('participants').hasChild(auth.uid) || root.child('chats').child($chatId).child('participants').hasChild(auth.uid))",

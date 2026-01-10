@@ -8,7 +8,7 @@ import VideoCall from '../components/VideoCall';
 
 export default function ChatPage() {
   const { user, signOut } = useAuth();
-  const { chats, loading: chatsLoading } = useChats(user?.uid || null);
+  const { chats, loading: chatsLoading, addParticipantsToChat } = useChats(user?.uid || null);
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
   const [isVideoCallActive, setIsVideoCallActive] = useState(false);
   const { messages, sendMessage } = useChat(selectedChatId);
@@ -34,6 +34,10 @@ export default function ChatPage() {
             messages={messages}
             onSendMessage={(text) => sendMessage(text, user.uid, user.displayName || 'Аноним')}
             onStartVideoCall={() => setIsVideoCallActive(true)}
+            currentUser={user}
+            onAddParticipants={async (chatId, participantIds) => {
+              await addParticipantsToChat(chatId, participantIds);
+            }}
           />
           {isVideoCallActive && (
             <VideoCall

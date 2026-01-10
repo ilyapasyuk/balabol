@@ -15,6 +15,7 @@ import { getDatabase } from 'firebase/database';
 const firebaseConfig = {
   apiKey: 'AIzaSyCKNuW61xEX2ErDLdrKNWQ9dZfGxA-oN_8',
   authDomain: 'balabol-e9521.firebaseapp.com',
+  databaseURL: 'https://balabol-e9521-default-rtdb.europe-west1.firebasedatabase.app/',
   projectId: 'balabol-e9521',
   storageBucket: 'balabol-e9521.firebasestorage.app',
   messagingSenderId: '697450674644',
