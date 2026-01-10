@@ -1,0 +1,7 @@
+[install]
+auto = true
+production = false
+
+[install.scopes]
+"@types" = "https://registry.npmjs.org"
+

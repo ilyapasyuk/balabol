@@ -1,0 +1,93 @@
+import { useState, useEffect, useRef } from 'react';
+import { ref, onValue, push, set, get, off } from 'firebase/database';
+import { database } from '../config/firebase';
+import type { Chat } from '../types';
+
+export function useChats(userId: string | null) {
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [loading, setLoading] = useState(true);
+  const chatsRef = useRef<ReturnType<typeof onValue> | null>(null);
+
+  useEffect(() => {
+    if (!userId) {
+      setChats([]);
+      setLoading(false);
+      return;
+    }
+
+    const chatsQuery = ref(database, 'chats');
+    setLoading(true);
+
+    chatsRef.current = onValue(
+      chatsQuery,
+      (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+          const chatsList: Chat[] = Object.entries(data)
+            .map(([id, chat]: [string, any]) => ({
+              id,
+              ...chat,
+              lastMessageTime: chat.lastMessageTime || 0,
+            }))
+            .filter((chat) => {
+              if (chat.type === 'private') {
+                return chat.participants?.includes(userId);
+              }
+              return chat.participants?.includes(userId);
+            })
+            .sort((a, b) => b.lastMessageTime - a.lastMessageTime);
+          setChats(chatsList);
+        } else {
+          setChats([]);
+        }
+        setLoading(false);
+      },
+      (error) => {
+        console.error('Ошибка загрузки чатов:', error);
+        setLoading(false);
+      },
+    );
+
+    return () => {
+      if (chatsRef.current) {
+        off(chatsQuery, 'value', chatsRef.current);
+      }
+    };
+  }, [userId]);
+
+  const createGroupChat = async (name: string, userId: string, participantIds: string[]) => {
+    const chatsRef = ref(database, 'chats');
+    const newChat = await push(chatsRef, {
+      name,
+      type: 'group',
+      participants: [userId, ...participantIds],
+      createdBy: userId,
+      createdAt: Date.now(),
+      lastMessageTime: 0,
+    });
+    return newChat.key;
+  };
+
+  const createPrivateChat = async (userId1: string, userId2: string) => {
+    const participants = [userId1, userId2].sort();
+    const chatId = participants.join('_');
+
+    const existingChatRef = ref(database, `chats/${chatId}`);
+    const snapshot = await get(existingChatRef);
+
+    if (snapshot.exists()) {
+      return chatId;
+    }
+
+    await set(existingChatRef, {
+      type: 'private',
+      participants,
+      createdAt: Date.now(),
+      lastMessageTime: 0,
+    });
+
+    return chatId;
+  };
+
+  return { chats, loading, createGroupChat, createPrivateChat };
+}
