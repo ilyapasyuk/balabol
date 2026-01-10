@@ -34,7 +34,18 @@ export function useWebRTC(): UseWebRTCReturn {
       });
 
       pc.ontrack = (event) => {
-        setRemoteStream(event.streams[0]);
+        console.log('Получен удаленный поток:', event.streams.length, 'потоков');
+        if (event.streams && event.streams.length > 0) {
+          setRemoteStream(event.streams[0]);
+        }
+      };
+
+      pc.onconnectionstatechange = () => {
+        console.log('Состояние соединения:', pc.connectionState);
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        console.log('Состояние ICE соединения:', pc.iceConnectionState);
       };
 
       pc.onicecandidate = null; // Будет установлен позже
@@ -50,15 +61,27 @@ export function useWebRTC(): UseWebRTCReturn {
         video: true,
         audio: true,
       });
+      console.log('Получен медиа поток:', stream.getTracks().length, 'треков');
       setLocalStream(stream);
       localStreamRef.current = stream;
 
       const pc = getPeerConnection();
+      
+      // Удаляем старые треки если есть
+      pc.getSenders().forEach((sender) => {
+        if (sender.track) {
+          pc.removeTrack(sender);
+        }
+      });
+
+      // Добавляем новые треки
       stream.getTracks().forEach((track) => {
+        console.log('Добавляем трек:', track.kind, track.enabled);
         pc.addTrack(track, stream);
       });
 
       setIsCallActive(true);
+      console.log('Звонок активен');
     } catch (error) {
       console.error('Ошибка начала звонка:', error);
       throw error;
@@ -66,17 +89,27 @@ export function useWebRTC(): UseWebRTCReturn {
   }, [getPeerConnection]);
 
   const endCall = useCallback(() => {
+    console.log('Завершение звонка...');
     if (localStreamRef.current) {
-      localStreamRef.current.getTracks().forEach((track) => track.stop());
+      localStreamRef.current.getTracks().forEach((track) => {
+        track.stop();
+        console.log('Остановлен трек:', track.kind);
+      });
       localStreamRef.current = null;
     }
     if (peerConnectionRef.current) {
+      peerConnectionRef.current.getSenders().forEach((sender) => {
+        if (sender.track) {
+          sender.track.stop();
+        }
+      });
       peerConnectionRef.current.close();
       peerConnectionRef.current = null;
     }
     setLocalStream(null);
     setRemoteStream(null);
     setIsCallActive(false);
+    console.log('Звонок завершен');
   }, []);
 
   const createOffer = useCallback(async () => {

@@ -47,14 +47,28 @@ export default function VideoCall({
   const otherParticipantId = participants.find((id) => id !== userId);
 
   useEffect(() => {
-    if (localStream && localVideoRef.current) {
-      localVideoRef.current.srcObject = localStream;
+    if (localVideoRef.current) {
+      if (localStream) {
+        localVideoRef.current.srcObject = localStream;
+        localVideoRef.current.play().catch((error) => {
+          console.error('Ошибка воспроизведения локального видео:', error);
+        });
+      } else {
+        localVideoRef.current.srcObject = null;
+      }
     }
   }, [localStream]);
 
   useEffect(() => {
-    if (remoteStream && remoteVideoRef.current) {
-      remoteVideoRef.current.srcObject = remoteStream;
+    if (remoteVideoRef.current) {
+      if (remoteStream) {
+        remoteVideoRef.current.srcObject = remoteStream;
+        remoteVideoRef.current.play().catch((error) => {
+          console.error('Ошибка воспроизведения удаленного видео:', error);
+        });
+      } else {
+        remoteVideoRef.current.srcObject = null;
+      }
     }
   }, [remoteStream]);
 
@@ -76,9 +90,14 @@ export default function VideoCall({
 
         try {
           if (offer.type === 'offer' && !isCallActive && offer.from === otherParticipantId) {
+            console.log('Получен offer, отвечаем...');
             setIsInitiator(false);
             await startCall();
+            console.log('Локальный поток получен для ответа');
+            
             const answer = await createAnswer(offer.data as RTCSessionDescriptionInit);
+            console.log('Answer создан:', answer.type);
+            
             await push(callsRef, {
               type: 'answer',
               from: userId,
@@ -86,15 +105,20 @@ export default function VideoCall({
               data: answer,
               timestamp: Date.now(),
             });
+            console.log('Answer отправлен');
+            
             // Настраиваем отправку ICE кандидатов для ответчика
             sendIceCandidate?.(chatId, userId, otherParticipantId);
           } else if (offer.type === 'answer' && isInitiator && isCallActive && offer.from === otherParticipantId) {
+            console.log('Получен answer, устанавливаем remote description');
             await setRemoteDescription(offer.data as RTCSessionDescriptionInit);
+            console.log('Remote description установлен');
           } else if (offer.type === 'ice-candidate' && offer.from === otherParticipantId) {
+            console.log('Получен ICE candidate');
             await addIceCandidate(offer.data as RTCIceCandidateInit);
           }
         } catch (error) {
-          console.error('Ошибка обработки сигнала:', error);
+          console.error('Ошибка обработки сигнала:', error, offer);
         }
       }
     });
@@ -114,46 +138,75 @@ export default function VideoCall({
     createAnswer,
     addIceCandidate,
     setRemoteDescription,
+    sendIceCandidate,
   ]);
 
   const handleStartCall = async () => {
-    if (!otherParticipantId) return;
+    if (!otherParticipantId) {
+      console.error('Не найден другой участник');
+      return;
+    }
 
-    setIsInitiator(true);
-    await startCall();
-    const offer = await createOffer();
-    const callsRef = ref(database, `calls/${chatId}`);
-    await push(callsRef, {
-      type: 'offer',
-      from: userId,
-      to: otherParticipantId,
-      data: offer,
-      timestamp: Date.now(),
-    });
+    try {
+      setIsInitiator(true);
+      console.log('Начинаем звонок...');
+      await startCall();
+      console.log('Локальный поток получен');
+      
+      const offer = await createOffer();
+      console.log('Offer создан:', offer.type);
+      
+      const callsRef = ref(database, `calls/${chatId}`);
+      await push(callsRef, {
+        type: 'offer',
+        from: userId,
+        to: otherParticipantId,
+        data: offer,
+        timestamp: Date.now(),
+      });
+      console.log('Offer отправлен');
 
-    // Настраиваем отправку ICE кандидатов
-    sendIceCandidate?.(chatId, userId, otherParticipantId);
+      // Настраиваем отправку ICE кандидатов
+      sendIceCandidate?.(chatId, userId, otherParticipantId);
+    } catch (error) {
+      console.error('Ошибка начала звонка:', error);
+    }
   };
 
   const handleEndCall = () => {
     endCall();
+    processedOffersRef.current.clear();
     onClose();
   };
+
+  // Очистка при размонтировании
+  useEffect(() => {
+    return () => {
+      endCall();
+      processedOffersRef.current.clear();
+    };
+  }, [endCall]);
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center">
       <div className="relative w-full h-full max-w-6xl max-h-[90vh] flex flex-col">
         <div className="flex-1 grid grid-cols-2 gap-4 p-4">
           <div className="relative bg-gray-900 rounded-lg overflow-hidden">
-            <video
-              ref={localVideoRef}
-              autoPlay
-              muted
-              playsInline
-              className="w-full h-full object-cover"
-            />
+            {localStream ? (
+              <video
+                ref={localVideoRef}
+                autoPlay
+                muted
+                playsInline
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="flex items-center justify-center h-full text-white">
+                {isCallActive ? 'Загрузка камеры...' : 'Камера не запущена'}
+              </div>
+            )}
             <div className="absolute bottom-4 left-4 text-white bg-black bg-opacity-50 px-3 py-1 rounded">
-              Вы
+              Вы {localStream ? '✓' : ''}
             </div>
           </div>
           <div className="relative bg-gray-900 rounded-lg overflow-hidden">
