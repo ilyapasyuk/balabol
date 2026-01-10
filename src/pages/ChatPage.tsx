@@ -92,6 +92,7 @@ export default function ChatPage() {
                     viewBox="0 0 24 24"
                     xmlns="http://www.w3.org/2000/svg"
                   >
+                    <title>Chat Icon</title>
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -117,6 +118,9 @@ export default function ChatPage() {
                   stroke="currentColor"
                   viewBox="0 0 24 24"
                 >
+                  <title>
+                    Plus Icon
+                  </title>
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
