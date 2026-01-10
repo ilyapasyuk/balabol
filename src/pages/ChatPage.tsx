@@ -48,7 +48,6 @@ export default function ChatPage() {
         onSelectChat={handleSelectChat}
         user={user}
         onSignOut={signOut}
-        isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
       />
       {selectedChatId ? (
@@ -104,23 +103,12 @@ export default function ChatPage() {
               </div>
             </div>
             <h2 className="text-3xl font-bold text-gray-800 mb-3">Выберите чат</h2>
-            <p className="text-gray-600 text-lg mb-1">
-              Выберите существующий чат из списка слева
-            </p>
-            <p className="text-gray-500 text-sm">
-              или создайте новый групповой чат
-            </p>
+            <p className="text-gray-600 text-lg mb-1">Выберите существующий чат из списка слева</p>
+            <p className="text-gray-500 text-sm">или создайте новый групповой чат</p>
             <div className="mt-8 flex justify-center gap-2">
               <div className="flex items-center gap-2 text-gray-400">
-                <svg
-                  className="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <title>
-                    Plus Icon
-                  </title>
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <title>Plus Icon</title>
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"

@@ -38,12 +38,20 @@ export function useWebRTC(): UseWebRTCReturn {
       pc.ontrack = (event) => {
         console.log('=== ONTRACK EVENT ===');
         console.log('Получен удаленный поток:', event.streams.length, 'потоков');
-        console.log('Трек:', event.track.kind, event.track.id, 'enabled:', event.track.enabled, 'readyState:', event.track.readyState);
-        
+        console.log(
+          'Трек:',
+          event.track.kind,
+          event.track.id,
+          'enabled:',
+          event.track.enabled,
+          'readyState:',
+          event.track.readyState,
+        );
+
         if (event.streams && event.streams.length > 0) {
           const stream = event.streams[0];
           console.log('Устанавливаем удаленный поток с', stream.getTracks().length, 'треками');
-          
+
           // Если уже есть поток, добавляем треки к нему
           if (remoteStreamRef.current) {
             event.track && remoteStreamRef.current.addTrack(event.track);
@@ -93,7 +101,7 @@ export function useWebRTC(): UseWebRTCReturn {
       localStreamRef.current = stream;
 
       const pc = getPeerConnection();
-      
+
       // Удаляем старые треки если есть
       pc.getSenders().forEach((sender) => {
         if (sender.track) {
@@ -187,11 +195,11 @@ export function useWebRTC(): UseWebRTCReturn {
         senders: pc.getSenders().length,
         receivers: pc.getReceivers().length,
       });
-      
+
       console.log('Устанавливаем remote description (offer):', offer.type);
       await pc.setRemoteDescription(new RTCSessionDescription(offer));
       console.log('Remote description установлен, создаем answer');
-      
+
       const answer = await pc.createAnswer({
         offerToReceiveAudio: true,
         offerToReceiveVideo: true,
@@ -199,17 +207,17 @@ export function useWebRTC(): UseWebRTCReturn {
       console.log('Answer создан, устанавливаем local description');
       await pc.setLocalDescription(answer);
       console.log('Local description установлен');
-      
+
       // Применяем отложенные ICE кандидаты
       setTimeout(() => {
         applyPendingIceCandidates();
       }, 100);
-      
+
       console.log('После создания answer:', {
         senders: pc.getSenders().length,
         receivers: pc.getReceivers().length,
       });
-      
+
       return answer;
     },
     [getPeerConnection, applyPendingIceCandidates],
@@ -275,15 +283,15 @@ export function useWebRTC(): UseWebRTCReturn {
           }
           return;
         }
-        
+
         await pc.setRemoteDescription(new RTCSessionDescription(description));
         console.log('Remote description (answer) установлен успешно');
-        
+
         // Применяем отложенные ICE кандидаты
         setTimeout(() => {
           applyPendingIceCandidates();
         }, 100);
-        
+
         // Проверяем существующие треки после установки
         setTimeout(() => {
           const receivers = pc.getReceivers();

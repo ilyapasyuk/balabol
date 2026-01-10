@@ -8,11 +8,7 @@ interface AddFriendModalProps {
   currentUser: User;
 }
 
-export default function AddFriendModal({
-  isOpen,
-  onClose,
-  currentUser,
-}: AddFriendModalProps) {
+export default function AddFriendModal({ isOpen, onClose, currentUser }: AddFriendModalProps) {
   const { addFriend } = useFriends(currentUser.uid);
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
@@ -74,9 +70,7 @@ export default function AddFriendModal({
           </div>
 
           {error && (
-            <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-lg text-sm">
-              {error}
-            </div>
+            <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>
           )}
 
           {success && (
@@ -107,4 +101,3 @@ export default function AddFriendModal({
     </div>
   );
 }
-

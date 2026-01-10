@@ -45,7 +45,7 @@ export function useFriends(userId: string | null) {
       (error) => {
         console.error('Ошибка загрузки друзей:', error);
         setLoading(false);
-      }
+      },
     );
 
     return () => {
@@ -57,13 +57,13 @@ export function useFriends(userId: string | null) {
 
   const findUserByEmail = async (email: string) => {
     const normalizedEmail = email.toLowerCase().trim();
-    
+
     try {
       // Пробуем поиск через query (требует индекс)
       const usersRef = ref(database, 'users');
       const emailQuery = query(usersRef, orderByChild('email'), equalTo(normalizedEmail));
       const snapshot = await get(emailQuery);
-      
+
       if (snapshot.exists()) {
         const users = snapshot.val();
         const userId = Object.keys(users)[0];
@@ -82,7 +82,7 @@ export function useFriends(userId: string | null) {
     try {
       const usersRef = ref(database, 'users');
       const snapshot = await get(usersRef);
-      
+
       if (snapshot.exists()) {
         const users = snapshot.val();
         for (const [userId, userData] of Object.entries(users) as [string, any][]) {
@@ -98,7 +98,15 @@ export function useFriends(userId: string | null) {
     return null;
   };
 
-  const addFriend = async (friendEmail: string, currentUser: { uid: string; email: string | null; displayName: string | null; photoURL: string | null }) => {
+  const addFriend = async (
+    friendEmail: string,
+    currentUser: {
+      uid: string;
+      email: string | null;
+      displayName: string | null;
+      photoURL: string | null;
+    },
+  ) => {
     if (!userId) return null;
 
     const normalizedEmail = friendEmail.toLowerCase().trim();
@@ -108,7 +116,9 @@ export function useFriends(userId: string | null) {
 
     const friendUser = await findUserByEmail(normalizedEmail);
     if (!friendUser) {
-      throw new Error(`Пользователь с email ${normalizedEmail} не найден. Убедитесь, что пользователь зарегистрирован в системе.`);
+      throw new Error(
+        `Пользователь с email ${normalizedEmail} не найден. Убедитесь, что пользователь зарегистрирован в системе.`,
+      );
     }
 
     if (friendUser.uid === userId) {
@@ -119,9 +129,9 @@ export function useFriends(userId: string | null) {
     const friendsRef = ref(database, `friends/${userId}`);
     const snapshot = await get(friendsRef);
     const existingFriends = snapshot.val() || {};
-    
+
     const alreadyFriend = Object.values(existingFriends).some(
-      (friend: any) => friend.uid === friendUser.uid
+      (friend: any) => friend.uid === friendUser.uid,
     );
 
     if (alreadyFriend) {
@@ -159,4 +169,3 @@ export function useFriends(userId: string | null) {
 
   return { friends, loading, addFriend, removeFriend, findUserByEmail };
 }
-

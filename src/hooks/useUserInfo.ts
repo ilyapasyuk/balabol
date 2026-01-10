@@ -33,7 +33,7 @@ export function useUserInfo(userId: string | null) {
       (error) => {
         console.error('Ошибка загрузки информации о пользователе:', error);
         setLoading(false);
-      }
+      },
     );
 
     return () => {
@@ -52,4 +52,3 @@ export async function getUserInfo(userId: string): Promise<UserInfo | null> {
   }
   return null;
 }
-

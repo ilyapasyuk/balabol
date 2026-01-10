@@ -1,12 +1,6 @@
 import { useState, useEffect } from 'react';
-import type {
-  User,
-} from 'firebase/auth';
-import {
-  signInWithPopup,
-  signOut as firebaseSignOut,
-  onAuthStateChanged,
-} from 'firebase/auth';
+import type { User } from 'firebase/auth';
+import { signInWithPopup, signOut as firebaseSignOut, onAuthStateChanged } from 'firebase/auth';
 import { auth, googleProvider } from '../config/firebase';
 import { useUsers } from './useUsers';
 

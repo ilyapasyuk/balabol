@@ -121,7 +121,7 @@ export default function ChatSidebar({
                       selectedChatId === chat.id ? 'bg-blue-50' : ''
                     }`}
                   >
-                  <div className="font-semibold text-gray-800">{getChatDisplayName(chat)}</div>
+                    <div className="font-semibold text-gray-800">{getChatDisplayName(chat)}</div>
                     <div className="text-sm text-gray-500 mt-1">
                       {chat.type === 'group'
                         ? `${chat.participants.length} участников`

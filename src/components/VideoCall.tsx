@@ -11,19 +11,7 @@ interface VideoCallProps {
   onClose: () => void;
 }
 
-
-
-
-
-
-
-
-export default function VideoCall({
-  chatId,
-  userId,
-  participants,
-  onClose,
-}: VideoCallProps) {
+export default function VideoCall({ chatId, userId, participants, onClose }: VideoCallProps) {
   const {
     localStream,
     remoteStream,
@@ -62,11 +50,16 @@ export default function VideoCall({
   useEffect(() => {
     if (remoteVideoRef.current) {
       if (remoteStream) {
-        console.log('Устанавливаем remoteStream в video элемент:', remoteStream.getTracks().length, 'треков');
+        console.log(
+          'Устанавливаем remoteStream в video элемент:',
+          remoteStream.getTracks().length,
+          'треков',
+        );
         const currentSrc = remoteVideoRef.current.srcObject;
         if (currentSrc !== remoteStream) {
           remoteVideoRef.current.srcObject = remoteStream;
-          remoteVideoRef.current.play()
+          remoteVideoRef.current
+            .play()
             .then(() => {
               console.log('Удаленное видео воспроизводится');
             })
@@ -102,18 +95,18 @@ export default function VideoCall({
           if (offer.type === 'offer' && !isCallActive && offer.from === otherParticipantId) {
             console.log('Получен offer, отвечаем...');
             setIsInitiator(false);
-            
+
             // Сначала получаем локальный поток и добавляем треки
             await startCall();
             console.log('Локальный поток получен для ответа');
-            
+
             // Небольшая задержка для стабилизации
             await new Promise((resolve) => setTimeout(resolve, 100));
-            
+
             // Теперь создаем answer (треки уже добавлены)
             const answer = await createAnswer(offer.data as RTCSessionDescriptionInit);
             console.log('Answer создан:', answer.type);
-            
+
             await push(callsRef, {
               type: 'answer',
               from: userId,
@@ -122,10 +115,15 @@ export default function VideoCall({
               timestamp: Date.now(),
             });
             console.log('Answer отправлен');
-            
+
             // Настраиваем отправку ICE кандидатов для ответчика
             sendIceCandidate?.(chatId, userId, otherParticipantId);
-          } else if (offer.type === 'answer' && isInitiator && isCallActive && offer.from === otherParticipantId) {
+          } else if (
+            offer.type === 'answer' &&
+            isInitiator &&
+            isCallActive &&
+            offer.from === otherParticipantId
+          ) {
             console.log('Получен answer, устанавливаем remote description');
             await setRemoteDescription(offer.data as RTCSessionDescriptionInit);
             console.log('Remote description установлен');
@@ -168,10 +166,10 @@ export default function VideoCall({
       console.log('Начинаем звонок...');
       await startCall();
       console.log('Локальный поток получен');
-      
+
       const offer = await createOffer();
       console.log('Offer создан:', offer.type);
-      
+
       const callsRef = ref(database, `calls/${chatId}`);
       await push(callsRef, {
         type: 'offer',

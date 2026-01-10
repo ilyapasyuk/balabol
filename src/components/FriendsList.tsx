@@ -70,4 +70,3 @@ export default function FriendsList({ user, onSelectChat }: FriendsListProps) {
     </div>
   );
 }
-
