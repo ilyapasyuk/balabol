@@ -195,9 +195,9 @@ export default function VideoCall({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center">
-      <div className="relative w-full h-full max-w-6xl max-h-[90vh] flex flex-col">
-        <div className="flex-1 grid grid-cols-2 gap-4 p-4">
-          <div className="relative bg-gray-900 rounded-lg overflow-hidden">
+      <div className="relative w-full h-full max-w-6xl max-h-[90vh] flex flex-col p-2 md:p-4">
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4">
+          <div className="relative bg-gray-900 rounded-lg overflow-hidden order-2 md:order-1">
             {localStream ? (
               <video
                 ref={localVideoRef}
@@ -207,15 +207,15 @@ export default function VideoCall({
                 className="w-full h-full object-cover"
               />
             ) : (
-              <div className="flex items-center justify-center h-full text-white">
+              <div className="flex items-center justify-center h-full text-white text-sm md:text-base">
                 {isCallActive ? 'Загрузка камеры...' : 'Камера не запущена'}
               </div>
             )}
-            <div className="absolute bottom-4 left-4 text-white bg-black bg-opacity-50 px-3 py-1 rounded">
+            <div className="absolute bottom-2 md:bottom-4 left-2 md:left-4 text-white bg-black bg-opacity-50 px-2 md:px-3 py-1 rounded text-xs md:text-sm">
               Вы {localStream ? '✓' : ''}
             </div>
           </div>
-          <div className="relative bg-gray-900 rounded-lg overflow-hidden">
+          <div className="relative bg-gray-900 rounded-lg overflow-hidden order-1 md:order-2">
             {remoteStream ? (
               <video
                 ref={remoteVideoRef}
@@ -224,28 +224,28 @@ export default function VideoCall({
                 className="w-full h-full object-cover"
               />
             ) : (
-              <div className="flex items-center justify-center h-full text-white">
+              <div className="flex items-center justify-center h-full text-white text-sm md:text-base">
                 Ожидание подключения...
               </div>
             )}
-            <div className="absolute bottom-4 left-4 text-white bg-black bg-opacity-50 px-3 py-1 rounded">
+            <div className="absolute bottom-2 md:bottom-4 left-2 md:left-4 text-white bg-black bg-opacity-50 px-2 md:px-3 py-1 rounded text-xs md:text-sm">
               Собеседник
             </div>
           </div>
         </div>
 
-        <div className="flex justify-center gap-4 p-4">
+        <div className="flex justify-center gap-2 md:gap-4 p-2 md:p-4">
           {!isCallActive ? (
             <button
               onClick={handleStartCall}
-              className="px-6 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+              className="px-4 md:px-6 py-2 md:py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors text-sm md:text-base touch-manipulation"
             >
               Начать звонок
             </button>
           ) : null}
           <button
             onClick={handleEndCall}
-            className="px-6 py-3 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+            className="px-4 md:px-6 py-2 md:py-3 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors text-sm md:text-base touch-manipulation"
           >
             Завершить
           </button>

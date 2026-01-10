@@ -14,6 +14,8 @@ interface ChatSidebarProps {
   onSelectChat: (chatId: string) => void;
   user: User;
   onSignOut: () => void;
+  isOpen?: boolean;
+  onClose?: () => void;
 }
 
 type Tab = 'chats' | 'friends';
@@ -25,6 +27,8 @@ export default function ChatSidebar({
   onSelectChat,
   user,
   onSignOut,
+  isOpen = true,
+  onClose,
 }: ChatSidebarProps) {
   const [activeTab, setActiveTab] = useState<Tab>('chats');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -45,9 +49,31 @@ export default function ChatSidebar({
 
   return (
     <>
-      <div className="w-80 bg-white border-r border-gray-200 flex flex-col">
+      {/* Overlay для мобильных */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
+          onClick={onClose}
+        />
+      )}
+      <div
+        className={`
+          fixed md:static inset-y-0 left-0 z-50
+          w-80 bg-white border-r border-gray-200 flex flex-col
+          transform transition-transform duration-300 ease-in-out
+          ${isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
+        `}
+      >
         <div className="p-4 border-b border-gray-200 flex items-center justify-between">
           <h1 className="text-xl font-bold text-gray-800">Balabol</h1>
+          <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="md:hidden text-gray-600 hover:text-gray-800 text-xl font-bold"
+          >
+            ×
+          </button>
           <button
             type="button"
             onClick={onSignOut}
@@ -55,6 +81,7 @@ export default function ChatSidebar({
           >
             Выйти
           </button>
+          </div>
         </div>
 
         <div className="border-b border-gray-200 flex">
@@ -82,12 +109,12 @@ export default function ChatSidebar({
           </button>
         </div>
 
-        <div className="p-4 border-b border-gray-200">
+        <div className="p-3 md:p-4 border-b border-gray-200">
           {activeTab === 'chats' ? (
             <button
               type="button"
               onClick={() => setIsCreateModalOpen(true)}
-              className="w-full px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+              className="w-full px-3 md:px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm md:text-base touch-manipulation"
             >
               + Создать групповой чат
             </button>
@@ -95,7 +122,7 @@ export default function ChatSidebar({
             <button
               type="button"
               onClick={() => setIsAddFriendModalOpen(true)}
-              className="w-full px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+              className="w-full px-3 md:px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors text-sm md:text-base touch-manipulation"
             >
               + Добавить друга
             </button>
@@ -117,12 +144,14 @@ export default function ChatSidebar({
                     type="button"
                     key={chat.id}
                     onClick={() => onSelectChat(chat.id)}
-                    className={`w-full p-4 text-left hover:bg-gray-50 transition-colors ${
+                    className={`w-full p-3 md:p-4 text-left hover:bg-gray-50 transition-colors touch-manipulation ${
                       selectedChatId === chat.id ? 'bg-blue-50' : ''
                     }`}
                   >
-                  <div className="font-semibold text-gray-800">{getChatDisplayName(chat)}</div>
-                    <div className="text-sm text-gray-500 mt-1">
+                  <div className="font-semibold text-gray-800 text-sm md:text-base truncate">
+                    {getChatDisplayName(chat)}
+                  </div>
+                    <div className="text-xs md:text-sm text-gray-500 mt-1">
                       {chat.type === 'group'
                         ? `${chat.participants.length} участников`
                         : 'Приватный чат'}
@@ -136,20 +165,20 @@ export default function ChatSidebar({
           )}
         </div>
 
-        <div className="p-4 border-t border-gray-200">
-          <div className="flex items-center gap-3">
+        <div className="p-3 md:p-4 border-t border-gray-200">
+          <div className="flex items-center gap-2 md:gap-3">
             {user.photoURL && (
               <img
                 src={user.photoURL}
                 alt={user.displayName || 'User'}
-                className="w-10 h-10 rounded-full"
+                className="w-8 h-8 md:w-10 md:h-10 rounded-full flex-shrink-0"
               />
             )}
             <div className="flex-1 min-w-0">
-              <div className="font-semibold text-gray-800 truncate">
+              <div className="font-semibold text-gray-800 truncate text-sm md:text-base">
                 {user.displayName || 'Пользователь'}
               </div>
-              <div className="text-sm text-gray-500 truncate">{user.email}</div>
+              <div className="text-xs md:text-sm text-gray-500 truncate">{user.email}</div>
             </div>
           </div>
         </div>

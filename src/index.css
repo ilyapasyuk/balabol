@@ -19,3 +19,10 @@ body {
   overflow: hidden;
 }
 
+/* Улучшение для touch-устройств */
+@media (hover: none) and (pointer: coarse) {
+  button, a {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
