@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Chat, Message } from '../types';
 
 interface ChatWindowProps {
@@ -45,6 +45,7 @@ export default function ChatWindow({
         <button
           onClick={onStartVideoCall}
           className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+          type="button"
         >
           Видеозвонок
         </button>

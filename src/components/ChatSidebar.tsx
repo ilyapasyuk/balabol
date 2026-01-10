@@ -1,8 +1,9 @@
+import type { User } from 'firebase/auth';
 import { useState } from 'react';
-import { User } from 'firebase/auth';
 import type { Chat } from '../types';
-import LoadingSpinner from './LoadingSpinner';
 import CreateChatModal from './CreateChatModal';
+import LoadingSpinner from './LoadingSpinner';
+
 interface ChatSidebarProps {
   chats: Chat[];
   loading: boolean;
@@ -27,13 +28,18 @@ export default function ChatSidebar({
       <div className="w-80 bg-white border-r border-gray-200 flex flex-col">
         <div className="p-4 border-b border-gray-200 flex items-center justify-between">
           <h1 className="text-xl font-bold text-gray-800">Balabol</h1>
-          <button onClick={onSignOut} className="text-gray-600 hover:text-gray-800 text-sm">
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="text-gray-600 hover:text-gray-800 text-sm"
+          >
             Выйти
           </button>
         </div>
 
         <div className="p-4 border-b border-gray-200">
           <button
+            type="button"
             onClick={() => setIsCreateModalOpen(true)}
             className="w-full px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
           >
@@ -52,6 +58,7 @@ export default function ChatSidebar({
             <div className="divide-y divide-gray-200">
               {chats.map((chat) => (
                 <button
+                  type="button"
                   key={chat.id}
                   onClick={() => onSelectChat(chat.id)}
                   className={`w-full p-4 text-left hover:bg-gray-50 transition-colors ${
