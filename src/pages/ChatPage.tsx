@@ -29,7 +29,7 @@ export default function ChatPage() {
   const currentDisplayName = userInfo?.displayName ?? user.displayName ?? 'Пользователь';
 
   return (
-    <div className="flex h-screen bg-gray-50 flex-col md:flex-row">
+    <div className="flex h-[100dvh] bg-gray-50 flex-col md:flex-row">
       <div className={`${selectedChatId ? 'hidden' : 'flex'} md:flex`}>
         <ChatSidebar
           chats={chats}
