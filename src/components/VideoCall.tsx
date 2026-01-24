@@ -28,29 +28,26 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
   const localVideoRef = useRef<HTMLVideoElement>(null)
   const remoteVideoRef = useRef<HTMLVideoElement>(null)
   const [isInitiator, setIsInitiator] = useState(false)
-  const [connectionStatus, setConnectionStatus] = useState<string>('Ожидание...')
-  const processedOffersRef = useRef<Set<string>>(new Set())
+  const [status, setStatus] = useState('Ожидание...')
+  const processedRef = useRef<Set<string>>(new Set())
 
-  const otherParticipantId = participants.find(id => id !== userId)
+  const otherId = participants.find(id => id !== userId)
 
-  // Устанавливаем локальное видео
   useEffect(() => {
     if (localVideoRef.current && localStream) {
       localVideoRef.current.srcObject = localStream
     }
   }, [localStream])
 
-  // Устанавливаем удалённое видео
   useEffect(() => {
     if (remoteVideoRef.current && remoteStream) {
       remoteVideoRef.current.srcObject = remoteStream
-      setConnectionStatus('Подключено')
+      setStatus('Подключено')
     }
   }, [remoteStream])
 
-  // Слушаем сигналы от Firebase
   useEffect(() => {
-    if (!otherParticipantId) return
+    if (!otherId) return
 
     const callsRef = ref(database, `calls/${chatId}`)
 
@@ -59,27 +56,23 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
       if (!data) return
 
       const offers = Object.values(data) as CallOffer[]
-      const offersForMe = offers.filter(offer => offer.to === userId)
+      const forMe = offers.filter(o => o.to === userId)
 
-      for (const offer of offersForMe) {
-        const offerKey = `${offer.type}-${offer.from}-${offer.timestamp}`
-        if (processedOffersRef.current.has(offerKey)) continue
-        processedOffersRef.current.add(offerKey)
+      for (const offer of forMe) {
+        const key = `${offer.type}-${offer.from}-${offer.timestamp}`
+        if (processedRef.current.has(key)) continue
+        processedRef.current.add(key)
 
         try {
-          if (offer.type === 'offer' && !isCallActive && offer.from === otherParticipantId) {
-            console.log('Получен offer, отвечаем...')
-            setConnectionStatus('Входящий звонок...')
+          if (offer.type === 'offer' && !isCallActive && offer.from === otherId) {
+            setStatus('Входящий звонок...')
             setIsInitiator(false)
-
+            
             await startCall()
-            setConnectionStatus('Подключение...')
-
-            await new Promise(resolve => setTimeout(resolve, 100))
-
+            sendIceCandidate(chatId, userId, otherId)
+            
             const answer = await createAnswer(offer.data as RTCSessionDescriptionInit)
-            console.log('Answer создан:', answer.type)
-
+            
             await push(callsRef, {
               type: 'answer',
               from: userId,
@@ -87,23 +80,17 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
               data: answer,
               timestamp: Date.now(),
             })
-
-            sendIceCandidate?.(chatId, userId, otherParticipantId)
-          } else if (
-            offer.type === 'answer' &&
-            isInitiator &&
-            isCallActive &&
-            offer.from === otherParticipantId
-          ) {
-            console.log('Получен answer')
-            setConnectionStatus('Устанавливаем соединение...')
+            
+            setStatus('Подключение...')
+          } else if (offer.type === 'answer' && isInitiator && isCallActive && offer.from === otherId) {
+            setStatus('Устанавливаем соединение...')
             await setRemoteDescription(offer.data as RTCSessionDescriptionInit)
-          } else if (offer.type === 'ice-candidate' && offer.from === otherParticipantId) {
+          } else if (offer.type === 'ice-candidate' && offer.from === otherId) {
             await addIceCandidate(offer.data as RTCIceCandidateInit)
           }
         } catch (error) {
-          console.error('Ошибка обработки сигнала:', error)
-          setConnectionStatus('Ошибка соединения')
+          console.error('Ошибка:', error)
+          setStatus('Ошибка')
         }
       }
     })
@@ -111,95 +98,61 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
     return () => {
       off(callsRef, 'value', unsubscribe as unknown as ReturnType<typeof onValue>)
     }
-  }, [
-    chatId,
-    userId,
-    otherParticipantId,
-    isCallActive,
-    isInitiator,
-    startCall,
-    createAnswer,
-    addIceCandidate,
-    setRemoteDescription,
-    sendIceCandidate,
-  ])
+  }, [chatId, userId, otherId, isCallActive, isInitiator, startCall, createAnswer, addIceCandidate, setRemoteDescription, sendIceCandidate])
 
-  const handleStartCall = async () => {
-    if (!otherParticipantId) {
-      console.error('Не найден другой участник')
-      return
-    }
+  const handleStart = async () => {
+    if (!otherId) return
 
-    try {
-      setIsInitiator(true)
-      setConnectionStatus('Запуск камеры...')
-
-      await startCall()
-      setConnectionStatus('Вызываем...')
-
-      const offer = await createOffer()
-      console.log('Offer создан:', offer.type)
-
-      const callsRef = ref(database, `calls/${chatId}`)
-      await push(callsRef, {
-        type: 'offer',
-        from: userId,
-        to: otherParticipantId,
-        data: offer,
-        timestamp: Date.now(),
-      })
-
-      sendIceCandidate?.(chatId, userId, otherParticipantId)
-    } catch (error) {
-      console.error('Ошибка начала звонка:', error)
-      setConnectionStatus('Ошибка')
-    }
+    setIsInitiator(true)
+    setStatus('Запуск камеры...')
+    
+    await startCall()
+    sendIceCandidate(chatId, userId, otherId)
+    
+    const offer = await createOffer()
+    
+    await push(ref(database, `calls/${chatId}`), {
+      type: 'offer',
+      from: userId,
+      to: otherId,
+      data: offer,
+      timestamp: Date.now(),
+    })
+    
+    setStatus('Вызываем...')
   }
 
-  const handleEndCall = async () => {
+  const handleEnd = async () => {
     endCall()
-    processedOffersRef.current.clear()
-
-    // Очищаем данные звонка в Firebase
+    processedRef.current.clear()
     try {
-      const callsRef = ref(database, `calls/${chatId}`)
-      await remove(callsRef)
+      await remove(ref(database, `calls/${chatId}`))
     } catch (e) {
-      console.error('Ошибка очистки звонка:', e)
+      // Игнорируем ошибки
     }
-
     onClose()
   }
 
   useEffect(() => {
     return () => {
       endCall()
-      processedOffersRef.current.clear()
+      processedRef.current.clear()
     }
   }, [endCall])
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-95 z-50 flex items-center justify-center">
       <div className="relative w-full h-full max-w-6xl max-h-[90vh] flex flex-col p-2 md:p-4">
-        {/* Статус соединения */}
         <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-10">
           <div className="bg-black bg-opacity-60 text-white px-4 py-2 rounded-full text-sm">
-            {connectionStatus}
+            {status}
           </div>
         </div>
 
-        {/* Видео контейнер */}
         <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4 mt-12">
-          {/* Локальное видео */}
           <div className="relative bg-gray-900 rounded-lg overflow-hidden order-2 md:order-1">
             {localStream ? (
-              <video
-                ref={localVideoRef}
-                autoPlay
-                muted
-                playsInline
-                className="w-full h-full object-cover"
-              />
+              <video ref={localVideoRef} autoPlay muted playsInline className="w-full h-full object-cover" />
             ) : (
               <div className="flex items-center justify-center h-full text-white text-sm md:text-base">
                 {isCallActive ? 'Загрузка камеры...' : 'Камера не запущена'}
@@ -210,15 +163,9 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
             </div>
           </div>
 
-          {/* Удалённое видео */}
           <div className="relative bg-gray-900 rounded-lg overflow-hidden order-1 md:order-2">
             {remoteStream ? (
-              <video
-                ref={remoteVideoRef}
-                autoPlay
-                playsInline
-                className="w-full h-full object-cover"
-              />
+              <video ref={remoteVideoRef} autoPlay playsInline className="w-full h-full object-cover" />
             ) : (
               <div className="flex items-center justify-center h-full text-white text-sm md:text-base">
                 Ожидание подключения собеседника...
@@ -230,16 +177,14 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
           </div>
         </div>
 
-        {/* Кнопки управления */}
         <div className="flex justify-center gap-2 md:gap-4 p-2 md:p-4">
           {!isCallActive && (
             <button
-              onClick={handleStartCall}
+              onClick={handleStart}
               className="px-4 md:px-6 py-2 md:py-3 bg-green-500 text-white rounded-full hover:bg-green-600 transition-colors text-sm md:text-base touch-manipulation flex items-center gap-2"
               type="button"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <title>Позвонить</title>
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -251,12 +196,11 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
             </button>
           )}
           <button
-            onClick={handleEndCall}
+            onClick={handleEnd}
             className="px-4 md:px-6 py-2 md:py-3 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors text-sm md:text-base touch-manipulation flex items-center gap-2"
             type="button"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <title>Завершить</title>
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
