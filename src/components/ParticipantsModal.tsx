@@ -45,8 +45,8 @@ export default function ParticipantsModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
-      <div className="bg-white rounded-lg p-6 max-w-md w-full max-h-[80vh] flex flex-col">
+    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-3">
+      <div className="bg-white rounded-lg p-6 max-w-md w-full max-h-[calc(100dvh-1.5rem)] flex flex-col overflow-hidden">
         <div className="flex items-center justify-between gap-3 mb-4">
           <h2 className="text-xl font-semibold flex items-center gap-2">
             <UsersIcon className="w-5 h-5" />
@@ -62,7 +62,7 @@ export default function ParticipantsModal({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 min-h-0 overflow-y-auto">
           <div className="space-y-2">
             {sortedParticipantIds.map((participantId) => {
               const profile = profiles[participantId];
