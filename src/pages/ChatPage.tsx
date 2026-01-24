@@ -10,9 +10,13 @@ import VideoCall from '../components/VideoCall';
 export default function ChatPage() {
   const { user, signOut } = useAuth();
   const { userInfo } = useUserInfo(user?.uid || null);
-  const { chats, loading: chatsLoading, addParticipantsToChat, renameGroupChat } = useChats(
-    user?.uid || null,
-  );
+  const {
+    chats,
+    loading: chatsLoading,
+    addParticipantsToChat,
+    renameGroupChat,
+    removeParticipantFromChat,
+  } = useChats(user?.uid || null);
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
   const [isVideoCallActive, setIsVideoCallActive] = useState(false);
   const { messages, sendMessage } = useChat(selectedChatId);
@@ -46,6 +50,9 @@ export default function ChatPage() {
             currentUser={user}
             onAddParticipants={async (chatId, participantIds) => {
               await addParticipantsToChat(chatId, participantIds);
+            }}
+            onRemoveParticipant={async (chatId, participantId) => {
+              await removeParticipantFromChat(chatId, participantId, user.uid);
             }}
             onRenameChat={async (chatId, name) => {
               await renameGroupChat(chatId, name, user.uid);

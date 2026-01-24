@@ -132,6 +132,42 @@ export function useChats(userId: string | null) {
     });
   };
 
+  const removeParticipantFromChat = async (
+    chatId: string,
+    participantId: string,
+    userId: string,
+  ) => {
+    const chatRef = ref(database, `chats/${chatId}`);
+    const snapshot = await get(chatRef);
+
+    if (!snapshot.exists()) {
+      throw new Error('Чат не найден');
+    }
+
+    const chat = snapshot.val();
+    if (chat.type !== 'group') {
+      throw new Error('Удалять участников можно только в групповых чатах');
+    }
+
+    if (!chat.participants?.includes(userId)) {
+      throw new Error('Удалять участников могут только участники чата');
+    }
+
+    const currentParticipants: string[] = chat.participants || [];
+    if (!currentParticipants.includes(participantId)) {
+      throw new Error('Участник не найден');
+    }
+
+    const nextParticipants = currentParticipants.filter((id) => id !== participantId);
+    if (nextParticipants.length === 0) {
+      throw new Error('Нельзя удалить последнего участника');
+    }
+
+    await update(chatRef, {
+      participants: nextParticipants,
+    });
+  };
+
   return {
     chats,
     loading,
@@ -139,5 +175,6 @@ export function useChats(userId: string | null) {
     createPrivateChat,
     addParticipantsToChat,
     renameGroupChat,
+    removeParticipantFromChat,
   };
 }

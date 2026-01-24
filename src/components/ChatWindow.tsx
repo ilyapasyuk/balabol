@@ -3,6 +3,7 @@ import type { Chat, Message } from '../types';
 import type { User } from 'firebase/auth';
 import { useUserProfiles } from '../hooks/useUserProfiles';
 import AddParticipantsModal from './AddParticipantsModal';
+import ParticipantsModal from './ParticipantsModal';
 
 interface ChatWindowProps {
   chat: Chat | undefined;
@@ -11,6 +12,7 @@ interface ChatWindowProps {
   onStartVideoCall: () => void;
   currentUser: User;
   onAddParticipants: (chatId: string, participantIds: string[]) => Promise<void>;
+  onRemoveParticipant: (chatId: string, participantId: string) => Promise<void>;
   onRenameChat: (chatId: string, name: string) => Promise<void>;
   onBackToList: () => void;
 }
@@ -22,11 +24,13 @@ export default function ChatWindow({
   onStartVideoCall,
   currentUser,
   onAddParticipants,
+  onRemoveParticipant,
   onRenameChat,
   onBackToList,
 }: ChatWindowProps) {
   const [inputText, setInputText] = useState('');
   const [isAddParticipantsModalOpen, setIsAddParticipantsModalOpen] = useState(false);
+  const [isParticipantsModalOpen, setIsParticipantsModalOpen] = useState(false);
   const [isRenameModalOpen, setIsRenameModalOpen] = useState(false);
   const [renameValue, setRenameValue] = useState('');
   const [isRenaming, setIsRenaming] = useState(false);
@@ -102,6 +106,13 @@ export default function ChatWindow({
           <div className="flex gap-2 flex-wrap">
             {chat.type === 'group' && (
               <>
+                <button
+                  onClick={() => setIsParticipantsModalOpen(true)}
+                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+                  type="button"
+                >
+                  Участники
+                </button>
                 <button
                   onClick={openRenameModal}
                   className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
@@ -191,6 +202,19 @@ export default function ChatWindow({
           existingParticipants={chat.participants}
           onAddParticipants={async (participantIds) => {
             await onAddParticipants(chat.id, participantIds);
+          }}
+        />
+      )}
+
+      {chat.type === 'group' && (
+        <ParticipantsModal
+          isOpen={isParticipantsModalOpen}
+          onClose={() => setIsParticipantsModalOpen(false)}
+          participantIds={chat.participants}
+          currentUserId={currentUser.uid}
+          profiles={profiles}
+          onRemoveParticipant={async (participantId) => {
+            await onRemoveParticipant(chat.id, participantId);
           }}
         />
       )}
