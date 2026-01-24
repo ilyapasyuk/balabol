@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Chat, Message } from '../types';
 import type { User } from 'firebase/auth';
-import { useFriends } from '../hooks/useFriends';
+import { useUserProfiles } from '../hooks/useUserProfiles';
 import AddParticipantsModal from './AddParticipantsModal';
 
 interface ChatWindowProps {
@@ -26,8 +26,10 @@ export default function ChatWindow({
   const [inputText, setInputText] = useState('');
   const [isAddParticipantsModalOpen, setIsAddParticipantsModalOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const { friends } = useFriends(currentUser.uid);
   const isVideoCallAvailable = chat?.type === 'private';
+  const messageUserIds = messages.map((message) => message.userId);
+  const participantIds = chat?.participants || [];
+  const { profiles } = useUserProfiles([...participantIds, ...messageUserIds]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -45,8 +47,8 @@ export default function ChatWindow({
     if (chat.type === 'private') {
       const otherParticipantId = chat.participants.find((id) => id !== currentUser.uid);
       if (otherParticipantId) {
-        const friend = friends.find((f) => f.uid === otherParticipantId);
-        return friend?.displayName || friend?.email || otherParticipantId;
+        const friendProfile = profiles[otherParticipantId];
+        return friendProfile?.displayName || friendProfile?.email || otherParticipantId;
       }
       return 'Приватный чат';
     }
@@ -98,9 +100,17 @@ export default function ChatWindow({
         {messages.length === 0 ? (
           <div className="text-center text-gray-500 mt-8">Нет сообщений. Начните общение!</div>
         ) : (
-          messages.map((message) => (
+          messages.map((message) => {
+            const senderProfile = profiles[message.userId];
+            const senderName =
+              senderProfile?.displayName ||
+              senderProfile?.email ||
+              message.userName ||
+              message.userId;
+
+            return (
             <div key={message.id} className="flex flex-col max-w-[70%]">
-              <div className="text-xs text-gray-500 mb-1">{message.userName}</div>
+              <div className="text-xs text-gray-500 mb-1">{senderName}</div>
               <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-200">
                 <p className="text-gray-800">{message.text}</p>
               </div>
@@ -111,7 +121,8 @@ export default function ChatWindow({
                 })}
               </div>
             </div>
-          ))
+            );
+          })
         )}
         <div ref={messagesEndRef} />
       </div>

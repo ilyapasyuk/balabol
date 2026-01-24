@@ -4,9 +4,6 @@ import { database } from '../config/firebase';
 
 export interface Friend {
   id: string;
-  email: string;
-  displayName: string | null;
-  photoURL: string | null;
   uid: string;
   addedAt: number;
 }
@@ -33,8 +30,8 @@ export function useFriends(userId: string | null) {
         if (data) {
           const friendsList: Friend[] = Object.entries(data).map(([id, friend]: [string, any]) => ({
             id,
-            ...friend,
-            addedAt: friend.addedAt || 0,
+            uid: friend?.uid || id,
+            addedAt: friend?.addedAt || 0,
           }));
           setFriends(friendsList);
         } else {
@@ -98,7 +95,10 @@ export function useFriends(userId: string | null) {
     return null;
   };
 
-  const addFriend = async (friendEmail: string, currentUser: { uid: string; email: string | null; displayName: string | null; photoURL: string | null }) => {
+  const addFriend = async (
+    friendEmail: string,
+    currentUser: { uid: string; email: string | null }
+  ) => {
     if (!userId) return null;
 
     const normalizedEmail = friendEmail.toLowerCase().trim();
@@ -132,18 +132,12 @@ export function useFriends(userId: string | null) {
     const friendId = friendUser.uid;
     await set(ref(database, `friends/${userId}/${friendId}`), {
       uid: friendUser.uid,
-      email: friendUser.email,
-      displayName: friendUser.displayName,
-      photoURL: friendUser.photoURL,
       addedAt: Date.now(),
     });
 
     // Добавляем обратную связь (опционально)
     await set(ref(database, `friends/${friendId}/${userId}`), {
       uid: currentUser.uid,
-      email: currentUser.email,
-      displayName: currentUser.displayName,
-      photoURL: currentUser.photoURL,
       addedAt: Date.now(),
     });
 

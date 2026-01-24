@@ -2,6 +2,7 @@ import type { User } from 'firebase/auth';
 import { useFriends, type Friend } from '../hooks/useFriends';
 import { useChats } from '../hooks/useChats';
 import LoadingSpinner from './LoadingSpinner';
+import { useUserProfiles } from '../hooks/useUserProfiles';
 
 interface FriendsListProps {
   user: User;
@@ -11,6 +12,7 @@ interface FriendsListProps {
 export default function FriendsList({ user, onSelectChat }: FriendsListProps) {
   const { friends, loading } = useFriends(user.uid);
   const { createPrivateChat } = useChats(user.uid);
+  const { profiles } = useUserProfiles(friends.map((friend) => friend.uid));
 
   const handleStartChat = async (friend: Friend) => {
     try {
@@ -39,34 +41,42 @@ export default function FriendsList({ user, onSelectChat }: FriendsListProps) {
 
   return (
     <div className="divide-y divide-gray-200">
-      {friends.map((friend) => (
+      {friends.map((friend) => {
+        const friendProfile = profiles[friend.uid];
+        const displayName =
+          friendProfile?.displayName || friendProfile?.email || friend.uid;
+        const email = friendProfile?.email || null;
+        const avatarLetter = displayName?.[0]?.toUpperCase() || '?';
+
+        return (
         <button
           type="button"
           key={friend.id}
           onClick={() => handleStartChat(friend)}
           className="w-full p-3 text-left hover:bg-gray-50 transition-colors flex items-center gap-3"
         >
-          {friend.photoURL ? (
+          {friendProfile?.photoURL ? (
             <img
-              src={friend.photoURL}
-              alt={friend.displayName || friend.email}
+              src={friendProfile.photoURL}
+              alt={displayName}
               className="w-10 h-10 rounded-full"
             />
           ) : (
             <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-gray-600 text-sm font-semibold">
-              {friend.displayName?.[0]?.toUpperCase() || friend.email[0]?.toUpperCase()}
+              {avatarLetter}
             </div>
           )}
           <div className="flex-1 min-w-0">
             <div className="font-semibold text-gray-800 truncate">
-              {friend.displayName || friend.email}
+              {displayName}
             </div>
-            {friend.displayName && (
-              <div className="text-sm text-gray-500 truncate">{friend.email}</div>
+            {email && displayName !== email && (
+              <div className="text-sm text-gray-500 truncate">{email}</div>
             )}
           </div>
         </button>
-      ))}
+        );
+      })}
     </div>
   );
 }

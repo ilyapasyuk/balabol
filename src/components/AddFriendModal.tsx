@@ -33,8 +33,6 @@ export default function AddFriendModal({
       await addFriend(email.trim(), {
         uid: currentUser.uid,
         email: currentUser.email,
-        displayName: currentUser.displayName,
-        photoURL: currentUser.photoURL,
       });
       setSuccess(true);
       setEmail('');

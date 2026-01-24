@@ -1,4 +1,4 @@
-import { ref, set, get } from 'firebase/database';
+import { ref, set, get, update } from 'firebase/database';
 import { database } from '../config/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
 
@@ -33,6 +33,13 @@ export function useUsers() {
     }
   };
 
-  return { createUserProfile };
+  const updateUserDisplayName = async (userId: string, displayName: string | null) => {
+    await update(ref(database, `users/${userId}`), {
+      displayName,
+      updatedAt: Date.now(),
+    });
+  };
+
+  return { createUserProfile, updateUserDisplayName };
 }
 

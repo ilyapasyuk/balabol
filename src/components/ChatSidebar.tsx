@@ -6,6 +6,8 @@ import AddFriendModal from './AddFriendModal';
 import FriendsList from './FriendsList';
 import LoadingSpinner from './LoadingSpinner';
 import { useFriends } from '../hooks/useFriends';
+import { Link } from 'react-router-dom';
+import { useUserProfiles } from '../hooks/useUserProfiles';
 
 interface ChatSidebarProps {
   chats: Chat[];
@@ -13,6 +15,7 @@ interface ChatSidebarProps {
   selectedChatId: string | null;
   onSelectChat: (chatId: string) => void;
   user: User;
+  currentUserDisplayName: string;
   onSignOut: () => void;
 }
 
@@ -24,19 +27,21 @@ export default function ChatSidebar({
   selectedChatId,
   onSelectChat,
   user,
+  currentUserDisplayName,
   onSignOut,
 }: ChatSidebarProps) {
   const [activeTab, setActiveTab] = useState<Tab>('chats');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isAddFriendModalOpen, setIsAddFriendModalOpen] = useState(false);
   const { friends } = useFriends(user.uid);
+  const { profiles } = useUserProfiles(friends.map((friend) => friend.uid));
 
   const getChatDisplayName = (chat: Chat) => {
     if (chat.type === 'private') {
       const otherParticipantId = chat.participants.find((id) => id !== user.uid);
       if (otherParticipantId) {
-        const friend = friends.find((f) => f.uid === otherParticipantId);
-        return friend?.displayName || friend?.email || otherParticipantId;
+        const friendProfile = profiles[otherParticipantId];
+        return friendProfile?.displayName || friendProfile?.email || otherParticipantId;
       }
       return 'Приватный чат';
     }
@@ -141,17 +146,23 @@ export default function ChatSidebar({
             {user.photoURL && (
               <img
                 src={user.photoURL}
-                alt={user.displayName || 'User'}
+                alt={currentUserDisplayName || 'User'}
                 className="w-10 h-10 rounded-full"
               />
             )}
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-gray-800 truncate">
-                {user.displayName || 'Пользователь'}
+                {currentUserDisplayName || 'Пользователь'}
               </div>
               <div className="text-sm text-gray-500 truncate">{user.email}</div>
             </div>
           </div>
+          <Link
+            to="/profile"
+            className="mt-3 block text-sm text-blue-600 hover:text-blue-700"
+          >
+            Профиль
+          </Link>
         </div>
       </div>
       <CreateChatModal
