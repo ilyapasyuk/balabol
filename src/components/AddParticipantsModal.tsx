@@ -1,6 +1,7 @@
 import type { User } from 'firebase/auth';
 import { useState } from 'react';
 import { useFriends } from '../hooks/useFriends';
+import { useUserProfiles } from '../hooks/useUserProfiles';
 import LoadingSpinner from './LoadingSpinner';
 
 interface AddParticipantsModalProps {
@@ -20,6 +21,7 @@ export default function AddParticipantsModal({
   onAddParticipants,
 }: AddParticipantsModalProps) {
   const { friends, loading } = useFriends(currentUser.uid);
+  const { profiles } = useUserProfiles(friends.map((friend) => friend.uid));
   const [selectedFriends, setSelectedFriends] = useState<Set<string>>(new Set());
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,7 +74,14 @@ export default function AddParticipantsModal({
           <>
             <div className="flex-1 overflow-y-auto mb-4">
               <div className="space-y-2">
-                {availableFriends.map((friend) => (
+                {availableFriends.map((friend) => {
+                  const friendProfile = profiles[friend.uid];
+                  const displayName =
+                    friendProfile?.displayName || friendProfile?.email || friend.uid;
+                  const email = friendProfile?.email || null;
+                  const avatarLetter = displayName?.[0]?.toUpperCase() || '?';
+
+                  return (
                   <label
                     key={friend.id}
                     className="flex items-center gap-3 p-3 hover:bg-gray-50 rounded-lg cursor-pointer"
@@ -83,27 +92,28 @@ export default function AddParticipantsModal({
                       onChange={() => handleToggleFriend(friend.uid)}
                       className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
                     />
-                    {friend.photoURL ? (
+                    {friendProfile?.photoURL ? (
                       <img
-                        src={friend.photoURL}
-                        alt={friend.displayName || friend.email}
+                        src={friendProfile.photoURL}
+                        alt={displayName}
                         className="w-10 h-10 rounded-full"
                       />
                     ) : (
                       <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-gray-600 text-sm font-semibold">
-                        {friend.displayName?.[0]?.toUpperCase() || friend.email[0]?.toUpperCase()}
+                        {avatarLetter}
                       </div>
                     )}
                     <div className="flex-1 min-w-0">
                       <div className="font-semibold text-gray-800 truncate">
-                        {friend.displayName || friend.email}
+                        {displayName}
                       </div>
-                      {friend.displayName && (
-                        <div className="text-sm text-gray-500 truncate">{friend.email}</div>
+                      {email && displayName !== email && (
+                        <div className="text-sm text-gray-500 truncate">{email}</div>
                       )}
                     </div>
                   </label>
-                ))}
+                  );
+                })}
               </div>
             </div>
 

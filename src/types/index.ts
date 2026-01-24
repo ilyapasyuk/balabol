@@ -9,7 +9,7 @@ export interface Message {
   id: string;
   text: string;
   userId: string;
-  userName: string;
+  userName?: string;
   timestamp: number;
 }
 

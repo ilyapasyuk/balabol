@@ -7,6 +7,7 @@ import FriendsList from './FriendsList';
 import LoadingSpinner from './LoadingSpinner';
 import { useFriends } from '../hooks/useFriends';
 import { Link } from 'react-router-dom';
+import { useUserProfiles } from '../hooks/useUserProfiles';
 
 interface ChatSidebarProps {
   chats: Chat[];
@@ -33,13 +34,14 @@ export default function ChatSidebar({
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isAddFriendModalOpen, setIsAddFriendModalOpen] = useState(false);
   const { friends } = useFriends(user.uid);
+  const { profiles } = useUserProfiles(friends.map((friend) => friend.uid));
 
   const getChatDisplayName = (chat: Chat) => {
     if (chat.type === 'private') {
       const otherParticipantId = chat.participants.find((id) => id !== user.uid);
       if (otherParticipantId) {
-        const friend = friends.find((f) => f.uid === otherParticipantId);
-        return friend?.displayName || friend?.email || otherParticipantId;
+        const friendProfile = profiles[otherParticipantId];
+        return friendProfile?.displayName || friendProfile?.email || otherParticipantId;
       }
       return 'Приватный чат';
     }
@@ -172,7 +174,6 @@ export default function ChatSidebar({
         isOpen={isAddFriendModalOpen}
         onClose={() => setIsAddFriendModalOpen(false)}
         currentUser={user}
-        currentUserDisplayName={currentUserDisplayName}
       />
     </>
   );

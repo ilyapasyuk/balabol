@@ -6,14 +6,12 @@ interface AddFriendModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentUser: User;
-  currentUserDisplayName: string;
 }
 
 export default function AddFriendModal({
   isOpen,
   onClose,
   currentUser,
-  currentUserDisplayName,
 }: AddFriendModalProps) {
   const { addFriend } = useFriends(currentUser.uid);
   const [email, setEmail] = useState('');
@@ -35,8 +33,6 @@ export default function AddFriendModal({
       await addFriend(email.trim(), {
         uid: currentUser.uid,
         email: currentUser.email,
-        displayName: currentUserDisplayName,
-        photoURL: currentUser.photoURL,
       });
       setSuccess(true);
       setEmail('');

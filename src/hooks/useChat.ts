@@ -49,14 +49,13 @@ export function useChat(chatId: string | null) {
     };
   }, [chatId]);
 
-  const sendMessage = async (text: string, userId: string, userName: string) => {
+  const sendMessage = async (text: string, userId: string) => {
     if (!chatId || !text.trim()) return;
 
     const messagesRef = ref(database, `chats/${chatId}/messages`);
     await push(messagesRef, {
       text: text.trim(),
       userId,
-      userName,
       timestamp: serverTimestamp(),
     });
 

@@ -39,7 +39,7 @@ export default function ChatPage() {
           <ChatWindow
             chat={selectedChat}
             messages={messages}
-            onSendMessage={(text) => sendMessage(text, user.uid, currentDisplayName || 'Аноним')}
+            onSendMessage={(text) => sendMessage(text, user.uid)}
             onStartVideoCall={() => setIsVideoCallActive(true)}
             currentUser={user}
             onAddParticipants={async (chatId, participantIds) => {
