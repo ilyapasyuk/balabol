@@ -110,5 +110,34 @@ export function useChats(userId: string | null) {
     });
   };
 
-  return { chats, loading, createGroupChat, createPrivateChat, addParticipantsToChat };
+  const renameGroupChat = async (chatId: string, name: string, userId: string) => {
+    const chatRef = ref(database, `chats/${chatId}`);
+    const snapshot = await get(chatRef);
+
+    if (!snapshot.exists()) {
+      throw new Error('Чат не найден');
+    }
+
+    const chat = snapshot.val();
+    if (chat.type !== 'group') {
+      throw new Error('Переименовывать можно только групповые чаты');
+    }
+
+    if (!chat.participants?.includes(userId)) {
+      throw new Error('Переименовывать чат могут только участники');
+    }
+
+    await update(chatRef, {
+      name,
+    });
+  };
+
+  return {
+    chats,
+    loading,
+    createGroupChat,
+    createPrivateChat,
+    addParticipantsToChat,
+    renameGroupChat,
+  };
 }

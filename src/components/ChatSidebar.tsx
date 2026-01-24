@@ -1,13 +1,13 @@
 import type { User } from 'firebase/auth';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useFriends } from '../hooks/useFriends';
+import { useUserProfiles } from '../hooks/useUserProfiles';
 import type { Chat } from '../types';
-import CreateChatModal from './CreateChatModal';
 import AddFriendModal from './AddFriendModal';
+import CreateChatModal from './CreateChatModal';
 import FriendsList from './FriendsList';
 import LoadingSpinner from './LoadingSpinner';
-import { useFriends } from '../hooks/useFriends';
-import { Link } from 'react-router-dom';
-import { useUserProfiles } from '../hooks/useUserProfiles';
 
 interface ChatSidebarProps {
   chats: Chat[];
@@ -34,7 +34,11 @@ export default function ChatSidebar({
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isAddFriendModalOpen, setIsAddFriendModalOpen] = useState(false);
   const { friends } = useFriends(user.uid);
-  const { profiles } = useUserProfiles(friends.map((friend) => friend.uid));
+  const chatParticipantIds = chats.flatMap((chat) => chat.participants || []);
+  const { profiles } = useUserProfiles([
+    ...friends.map((friend) => friend.uid),
+    ...chatParticipantIds,
+  ]);
 
   const getChatDisplayName = (chat: Chat) => {
     if (chat.type === 'private') {
@@ -46,6 +50,77 @@ export default function ChatSidebar({
       return 'Приватный чат';
     }
     return chat.name || 'Групповой чат';
+  };
+
+  const getInitials = (value: string | null | undefined) => {
+    if (!value) return '?';
+    return value.trim().slice(0, 1).toUpperCase();
+  };
+
+  const renderAvatar = (chat: Chat) => {
+    if (chat.type === 'private') {
+      const otherParticipantId = chat.participants.find((id) => id !== user.uid);
+      const profile = otherParticipantId ? profiles[otherParticipantId] : undefined;
+      const label = profile?.displayName || profile?.email || otherParticipantId || 'Пользователь';
+      if (profile?.photoURL) {
+        return (
+          <div className="w-10 h-10 shrink-0">
+            <img
+              src={profile.photoURL}
+              alt={label}
+              className="w-10 h-10 rounded-full object-cover"
+            />
+          </div>
+        );
+      }
+      return (
+        <div className="w-10 h-10 shrink-0 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-semibold">
+          {getInitials(label)}
+        </div>
+      );
+    }
+
+    const participantIds = chat.participants.filter((id) => id !== user.uid);
+    const topIds = participantIds.slice(0, 4);
+    const labels = topIds.map((id) => {
+      const profile = profiles[id];
+      return profile?.displayName || profile?.email || id;
+    });
+
+    if (topIds.length === 0) {
+      return (
+        <div className="w-10 h-10 shrink-0 rounded-full bg-gray-100 text-gray-700 flex items-center justify-center font-semibold">
+          {getInitials(chat.name || 'Г')}
+        </div>
+      );
+    }
+
+    return (
+      <div className="w-10 h-10 shrink-0 grid grid-cols-2 grid-rows-2 gap-0.5">
+        {topIds.map((id, index) => {
+          const profile = profiles[id];
+          const label = labels[index] || 'Участник';
+          if (profile?.photoURL) {
+            return (
+              <img
+                key={id}
+                src={profile.photoURL}
+                alt={label}
+                className="w-full h-full rounded-sm object-cover"
+              />
+            );
+          }
+          return (
+            <div
+              key={id}
+              className="w-full h-full rounded-sm bg-gray-100 text-gray-700 flex items-center justify-center font-semibold text-[10px]"
+            >
+              {getInitials(label)}
+            </div>
+          );
+        })}
+      </div>
+    );
   };
 
   return (
@@ -126,11 +201,18 @@ export default function ChatSidebar({
                       selectedChatId === chat.id ? 'bg-blue-50' : ''
                     }`}
                   >
-                  <div className="font-semibold text-gray-800">{getChatDisplayName(chat)}</div>
-                    <div className="text-sm text-gray-500 mt-1">
-                      {chat.type === 'group'
-                        ? `${chat.participants.length} участников`
-                        : 'Приватный чат'}
+                    <div className="flex items-center gap-3">
+                      {renderAvatar(chat)}
+                      <div className="min-w-0">
+                        <div className="font-semibold text-gray-800 truncate">
+                          {getChatDisplayName(chat)}
+                        </div>
+                        <div className="text-sm text-gray-500 mt-1">
+                          {chat.type === 'group'
+                            ? `${chat.participants.length} участников`
+                            : 'Приватный чат'}
+                        </div>
+                      </div>
                     </div>
                   </button>
                 ))}
@@ -157,10 +239,7 @@ export default function ChatSidebar({
               <div className="text-sm text-gray-500 truncate">{user.email}</div>
             </div>
           </div>
-          <Link
-            to="/profile"
-            className="mt-3 block text-sm text-blue-600 hover:text-blue-700"
-          >
+          <Link to="/profile" className="mt-3 block text-sm text-blue-600 hover:text-blue-700">
             Профиль
           </Link>
         </div>
