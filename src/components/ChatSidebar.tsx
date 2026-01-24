@@ -6,6 +6,7 @@ import AddFriendModal from './AddFriendModal';
 import FriendsList from './FriendsList';
 import LoadingSpinner from './LoadingSpinner';
 import { useFriends } from '../hooks/useFriends';
+import { Link } from 'react-router-dom';
 
 interface ChatSidebarProps {
   chats: Chat[];
@@ -13,6 +14,7 @@ interface ChatSidebarProps {
   selectedChatId: string | null;
   onSelectChat: (chatId: string) => void;
   user: User;
+  currentUserDisplayName: string;
   onSignOut: () => void;
 }
 
@@ -24,6 +26,7 @@ export default function ChatSidebar({
   selectedChatId,
   onSelectChat,
   user,
+  currentUserDisplayName,
   onSignOut,
 }: ChatSidebarProps) {
   const [activeTab, setActiveTab] = useState<Tab>('chats');
@@ -141,17 +144,23 @@ export default function ChatSidebar({
             {user.photoURL && (
               <img
                 src={user.photoURL}
-                alt={user.displayName || 'User'}
+                alt={currentUserDisplayName || 'User'}
                 className="w-10 h-10 rounded-full"
               />
             )}
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-gray-800 truncate">
-                {user.displayName || 'Пользователь'}
+                {currentUserDisplayName || 'Пользователь'}
               </div>
               <div className="text-sm text-gray-500 truncate">{user.email}</div>
             </div>
           </div>
+          <Link
+            to="/profile"
+            className="mt-3 block text-sm text-blue-600 hover:text-blue-700"
+          >
+            Профиль
+          </Link>
         </div>
       </div>
       <CreateChatModal
@@ -163,6 +172,7 @@ export default function ChatSidebar({
         isOpen={isAddFriendModalOpen}
         onClose={() => setIsAddFriendModalOpen(false)}
         currentUser={user}
+        currentUserDisplayName={currentUserDisplayName}
       />
     </>
   );

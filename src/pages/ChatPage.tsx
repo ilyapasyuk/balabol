@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useChats } from '../hooks/useChats';
 import { useChat } from '../hooks/useChat';
+import { useUserInfo } from '../hooks/useUserInfo';
 import ChatSidebar from '../components/ChatSidebar';
 import ChatWindow from '../components/ChatWindow';
 import VideoCall from '../components/VideoCall';
 
 export default function ChatPage() {
   const { user, signOut } = useAuth();
+  const { userInfo } = useUserInfo(user?.uid || null);
   const { chats, loading: chatsLoading, addParticipantsToChat } = useChats(user?.uid || null);
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
   const [isVideoCallActive, setIsVideoCallActive] = useState(false);
@@ -16,6 +18,8 @@ export default function ChatPage() {
   const selectedChat = chats.find((chat) => chat.id === selectedChatId);
 
   if (!user) return null;
+
+  const currentDisplayName = userInfo?.displayName ?? user.displayName ?? 'Пользователь';
 
   return (
     <div className="flex h-screen bg-gray-50 flex-col md:flex-row">
@@ -26,6 +30,7 @@ export default function ChatPage() {
           selectedChatId={selectedChatId}
           onSelectChat={setSelectedChatId}
           user={user}
+          currentUserDisplayName={currentDisplayName}
           onSignOut={signOut}
         />
       </div>
@@ -34,7 +39,7 @@ export default function ChatPage() {
           <ChatWindow
             chat={selectedChat}
             messages={messages}
-            onSendMessage={(text) => sendMessage(text, user.uid, user.displayName || 'Аноним')}
+            onSendMessage={(text) => sendMessage(text, user.uid, currentDisplayName || 'Аноним')}
             onStartVideoCall={() => setIsVideoCallActive(true)}
             currentUser={user}
             onAddParticipants={async (chatId, participantIds) => {

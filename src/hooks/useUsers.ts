@@ -1,4 +1,4 @@
-import { ref, set, get } from 'firebase/database';
+import { ref, set, get, update } from 'firebase/database';
 import { database } from '../config/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
 
@@ -33,6 +33,23 @@ export function useUsers() {
     }
   };
 
-  return { createUserProfile };
+  const updateUserDisplayName = async (userId: string, displayName: string | null) => {
+    const updates: Record<string, any> = {
+      [`users/${userId}/displayName`]: displayName,
+      [`users/${userId}/updatedAt`]: Date.now(),
+    };
+
+    const friendsSnapshot = await get(ref(database, `friends/${userId}`));
+    if (friendsSnapshot.exists()) {
+      const friendsData = friendsSnapshot.val() || {};
+      for (const friendId of Object.keys(friendsData)) {
+        updates[`friends/${friendId}/${userId}/displayName`] = displayName;
+      }
+    }
+
+    await update(ref(database), updates);
+  };
+
+  return { createUserProfile, updateUserDisplayName };
 }
 
