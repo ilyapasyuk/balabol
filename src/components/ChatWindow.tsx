@@ -11,6 +11,7 @@ interface ChatWindowProps {
   onStartVideoCall: () => void;
   currentUser: User;
   onAddParticipants: (chatId: string, participantIds: string[]) => Promise<void>;
+  onBackToList: () => void;
 }
 
 export default function ChatWindow({
@@ -20,6 +21,7 @@ export default function ChatWindow({
   onStartVideoCall,
   currentUser,
   onAddParticipants,
+  onBackToList,
 }: ChatWindowProps) {
   const [inputText, setInputText] = useState('');
   const [isAddParticipantsModalOpen, setIsAddParticipantsModalOpen] = useState(false);
@@ -56,14 +58,18 @@ export default function ChatWindow({
   return (
     <div className="flex-1 flex flex-col">
       <div className="bg-white border-b border-gray-200 p-4">
-        <div className="flex items-center justify-between mb-2">
-          <div>
+        <div className="flex items-center justify-between gap-3 flex-wrap mb-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={onBackToList}
+              className="md:hidden px-3 py-2 text-sm text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50"
+            >
+              Назад
+            </button>
             <h2 className="text-lg font-semibold text-gray-800">{getChatDisplayName(chat)}</h2>
-            {chat.type === 'group' && (
-              <p className="text-sm text-gray-500">{chat.participants.length} участников</p>
-            )}
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             {chat.type === 'group' && (
               <button
                 onClick={() => setIsAddParticipantsModalOpen(true)}
@@ -83,6 +89,9 @@ export default function ChatWindow({
             </button>
           </div>
         </div>
+        {chat.type === 'group' && (
+          <p className="text-sm text-gray-500">{chat.participants.length} участников</p>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
