@@ -1,4 +1,5 @@
 import type { User } from 'firebase/auth';
+import { ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline';
 import { useFriends, type Friend } from '../hooks/useFriends';
 import { useChats } from '../hooks/useChats';
 import LoadingSpinner from './LoadingSpinner';
@@ -74,6 +75,7 @@ export default function FriendsList({ user, onSelectChat }: FriendsListProps) {
               <div className="text-sm text-gray-500 truncate">{email}</div>
             )}
           </div>
+          <ChatBubbleLeftRightIcon className="w-4 h-4 text-gray-400" />
         </button>
         );
       })}

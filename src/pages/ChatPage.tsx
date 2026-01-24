@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline';
 import { useAuth } from '../hooks/useAuth';
 import { useChats } from '../hooks/useChats';
 import { useChat } from '../hooks/useChat';
@@ -71,6 +72,9 @@ export default function ChatPage() {
       ) : (
         <div className="hidden md:flex flex-1 items-center justify-center text-gray-500">
           <div className="text-center">
+            <div className="flex justify-center mb-3">
+              <ChatBubbleLeftRightIcon className="w-10 h-10 text-gray-300" />
+            </div>
             <h2 className="text-2xl font-semibold mb-2">Выберите чат</h2>
             <p>Выберите существующий чат или создайте новый</p>
           </div>

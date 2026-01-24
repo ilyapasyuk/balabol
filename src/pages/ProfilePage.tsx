@@ -5,6 +5,7 @@ import { auth } from '../config/firebase';
 import { useAuth } from '../hooks/useAuth';
 import { useUserInfo } from '../hooks/useUserInfo';
 import { useUsers } from '../hooks/useUsers';
+import { ArrowLeftIcon, CheckIcon, EnvelopeIcon, UserCircleIcon } from '@heroicons/react/24/outline';
 
 export default function ProfilePage() {
   const { user } = useAuth();
@@ -49,11 +50,15 @@ export default function ProfilePage() {
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-xl mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-semibold text-gray-800">Профиль</h1>
+          <h1 className="text-2xl font-semibold text-gray-800 flex items-center gap-2">
+            <UserCircleIcon className="w-6 h-6" />
+            Профиль
+          </h1>
           <Link
             to="/"
-            className="text-sm text-blue-600 hover:text-blue-700"
+            className="text-sm text-blue-600 hover:text-blue-700 flex items-center gap-2"
           >
+            <ArrowLeftIcon className="w-4 h-4" />
             Назад к чатам
           </Link>
         </div>
@@ -70,7 +75,10 @@ export default function ProfilePage() {
               <div className="w-14 h-14 rounded-full bg-gray-200" />
             )}
             <div>
-              <div className="text-sm text-gray-500">Email</div>
+              <div className="text-sm text-gray-500 flex items-center gap-2">
+                <EnvelopeIcon className="w-4 h-4" />
+                Email
+              </div>
               <div className="font-medium text-gray-800">{user.email}</div>
             </div>
           </div>
@@ -110,8 +118,9 @@ export default function ProfilePage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50"
+                className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50 flex items-center gap-2"
               >
+                <CheckIcon className="w-4 h-4" />
                 {saving ? 'Сохранение...' : 'Сохранить'}
               </button>
             </div>
