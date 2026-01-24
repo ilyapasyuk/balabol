@@ -1,20 +1,18 @@
 import type { User } from 'firebase/auth';
 import { Suspense, useState } from 'react';
 import {
-  ArrowRightOnRectangleIcon,
   ChatBubbleLeftRightIcon,
   PlusIcon,
-  UserCircleIcon,
   UserGroupIcon,
   UserPlusIcon,
 } from '@heroicons/react/24/outline';
-import { Link } from 'react-router-dom';
 import { useFriends } from '../hooks/useFriends';
 import { useUserProfiles } from '../hooks/useUserProfiles';
 import type { Chat } from '../types';
 import AddFriendModal from './AddFriendModal';
 import CreateChatModal from './CreateChatModal';
 import FriendsList from './FriendsList';
+import HeaderProfile from './HeaderProfile/HeaderProfile';
 
 interface ChatSidebarProps {
   chats: Chat[];
@@ -156,17 +154,11 @@ export default function ChatSidebar({
   return (
     <>
       <div className="w-full md:w-80 bg-white border-r border-gray-200 flex flex-col h-full">
-        <div className="px-4 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] md:pt-4 border-b border-gray-200 flex items-center justify-between">
-          <h1 className="text-xl font-bold text-gray-800">Balabol</h1>
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="text-gray-600 hover:text-gray-800 text-sm flex items-center gap-2"
-          >
-            <ArrowRightOnRectangleIcon className="w-4 h-4" />
-            Выйти
-          </button>
-        </div>
+        <HeaderProfile
+          user={user}
+          currentUserDisplayName={currentUserDisplayName}
+          onSignOut={onSignOut}
+        />
 
         <div className="border-b border-gray-200 flex">
           <button
@@ -264,30 +256,6 @@ export default function ChatSidebar({
           )}
         </div>
 
-        <div className="mt-auto px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-gray-200">
-          <div className="flex items-center gap-3">
-            {user.photoURL && (
-              <img
-                src={user.photoURL}
-                alt={currentUserDisplayName || 'User'}
-                className="w-10 h-10 rounded-full"
-              />
-            )}
-            <div className="flex-1 min-w-0">
-              <div className="font-semibold text-gray-800 truncate">
-                {currentUserDisplayName || 'Пользователь'}
-              </div>
-              <div className="text-sm text-gray-500 truncate">{user.email}</div>
-            </div>
-          </div>
-          <Link
-            to="/profile"
-            className="mt-3 block text-sm text-blue-600 hover:text-blue-700 flex items-center gap-2"
-          >
-            <UserCircleIcon className="w-4 h-4" />
-            Профиль
-          </Link>
-        </div>
       </div>
       <CreateChatModal
         isOpen={isCreateModalOpen}
