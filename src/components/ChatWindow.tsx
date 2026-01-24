@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react';
 import {
   ChatBubbleOvalLeftEllipsisIcon,
   CheckIcon,
@@ -10,9 +9,10 @@ import {
   VideoCameraIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
-import type { Chat, Message } from '../types';
 import type { User } from 'firebase/auth';
+import { useEffect, useRef, useState } from 'react';
 import { useUserProfiles } from '../hooks/useUserProfiles';
+import type { Chat, Message } from '../types';
 import AddParticipantsModal from './AddParticipantsModal';
 import ParticipantsModal from './ParticipantsModal';
 
@@ -176,14 +176,26 @@ export default function ChatWindow({
               senderProfile?.email ||
               message.userName ||
               message.userId;
+            const isMine = message.userId === currentUser.uid;
 
             return (
-              <div key={message.id} className="flex flex-col max-w-[85%] md:max-w-[70%]">
-                <div className="text-xs text-gray-500 mb-1">{senderName}</div>
-                <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-200">
-                  <p className="text-gray-800">{message.text}</p>
+              <div
+                key={message.id}
+                className={`flex flex-col ${
+                  isMine ? 'self-end items-end' : 'self-start items-start'
+                }`}
+              >
+                <div className="text-xs text-gray-500 mb-1">{isMine ? 'Вы' : senderName}</div>
+                <div
+                  className={`rounded-2xl px-4 py-3 shadow-sm border ${
+                    isMine
+                      ? 'bg-blue-500 text-white border-blue-500'
+                      : 'bg-white text-gray-800 border-gray-200'
+                  }`}
+                >
+                  <p>{message.text}</p>
                 </div>
-                <div className="text-xs text-gray-400 mt-1">
+                <div className="text-xs mt-1 text-gray-400">
                   {new Date(message.timestamp).toLocaleTimeString('ru-RU', {
                     hour: '2-digit',
                     minute: '2-digit',
@@ -250,7 +262,10 @@ export default function ChatWindow({
             <h3 className="text-lg font-semibold mb-4">Переименовать чат</h3>
             <form onSubmit={handleRenameSubmit}>
               <div className="mb-4">
-                <label htmlFor="rename-chat" className="block text-sm font-medium text-gray-700 mb-2">
+                <label
+                  htmlFor="rename-chat"
+                  className="block text-sm font-medium text-gray-700 mb-2"
+                >
                   Новое название
                 </label>
                 <input
