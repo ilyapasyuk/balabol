@@ -1,43 +1,43 @@
-import { useState, useEffect } from 'react';
-import { useAuth } from '../hooks/useAuth';
-import { useChats } from '../hooks/useChats';
-import { useChat } from '../hooks/useChat';
-import ChatSidebar from '../components/ChatSidebar';
-import ChatWindow from '../components/ChatWindow';
-import VideoCall from '../components/VideoCall';
+import { useEffect, useState } from 'react'
+import ChatSidebar from '../components/ChatSidebar'
+import ChatWindow from '../components/ChatWindow'
+import VideoCall from '../components/VideoCall'
+import { useAuth } from '../hooks/useAuth'
+import { useChat } from '../hooks/useChat'
+import { useChats } from '../hooks/useChats'
 
 export default function ChatPage() {
-  const { user, signOut } = useAuth();
-  const { chats, loading: chatsLoading, addParticipantsToChat } = useChats(user?.uid || null);
-  const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
-  const [isVideoCallActive, setIsVideoCallActive] = useState(false);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const { messages, sendMessage } = useChat(selectedChatId);
+  const { user, signOut } = useAuth()
+  const { chats, loading: chatsLoading, addParticipantsToChat } = useChats(user?.uid || null)
+  const [selectedChatId, setSelectedChatId] = useState<string | null>(null)
+  const [isVideoCallActive, setIsVideoCallActive] = useState(false)
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const { messages, sendMessage } = useChat(selectedChatId)
 
-  const selectedChat = chats.find((chat) => chat.id === selectedChatId);
+  const selectedChat = chats.find(chat => chat.id === selectedChatId)
 
   // Закрываем сайдбар при выборе чата на мобильных
   useEffect(() => {
     if (selectedChatId && window.innerWidth < 768) {
-      setIsSidebarOpen(false);
+      setIsSidebarOpen(false)
     }
-  }, [selectedChatId]);
+  }, [selectedChatId])
 
   // Открываем сайдбар когда нет выбранного чата на мобильных
   useEffect(() => {
     if (!selectedChatId && window.innerWidth < 768) {
-      setIsSidebarOpen(true);
+      setIsSidebarOpen(true)
     }
-  }, [selectedChatId]);
+  }, [selectedChatId])
 
   const handleSelectChat = (chatId: string) => {
-    setSelectedChatId(chatId);
+    setSelectedChatId(chatId)
     if (window.innerWidth < 768) {
-      setIsSidebarOpen(false);
+      setIsSidebarOpen(false)
     }
-  };
+  }
 
-  if (!user) return null;
+  if (!user) return null
 
   return (
     <div className="flex h-screen bg-gray-50 overflow-hidden">
@@ -55,16 +55,16 @@ export default function ChatPage() {
           <ChatWindow
             chat={selectedChat}
             messages={messages}
-            onSendMessage={(text) => sendMessage(text, user.uid, user.displayName || 'Аноним')}
+            onSendMessage={text => sendMessage(text, user.uid, user.displayName || 'Аноним')}
             onStartVideoCall={() => setIsVideoCallActive(true)}
             currentUser={user}
             onAddParticipants={async (chatId, participantIds) => {
-              await addParticipantsToChat(chatId, participantIds);
+              await addParticipantsToChat(chatId, participantIds)
             }}
             onBack={() => {
-              setSelectedChatId(null);
+              setSelectedChatId(null)
               if (window.innerWidth < 768) {
-                setIsSidebarOpen(true);
+                setIsSidebarOpen(true)
               }
             }}
           />
@@ -107,7 +107,12 @@ export default function ChatPage() {
             <p className="text-gray-500 text-sm">или создайте новый групповой чат</p>
             <div className="mt-8 flex justify-center gap-2">
               <div className="flex items-center gap-2 text-gray-400">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
                   <title>Plus Icon</title>
                   <path
                     strokeLinecap="round"
@@ -123,5 +128,5 @@ export default function ChatPage() {
         </div>
       )}
     </div>
-  );
+  )
 }
