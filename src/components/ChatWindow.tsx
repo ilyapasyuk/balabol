@@ -11,6 +11,7 @@ interface ChatWindowProps {
   onStartVideoCall: () => void;
   currentUser: User;
   onAddParticipants: (chatId: string, participantIds: string[]) => Promise<void>;
+  onRenameChat: (chatId: string, name: string) => Promise<void>;
   onBackToList: () => void;
 }
 
@@ -21,10 +22,14 @@ export default function ChatWindow({
   onStartVideoCall,
   currentUser,
   onAddParticipants,
+  onRenameChat,
   onBackToList,
 }: ChatWindowProps) {
   const [inputText, setInputText] = useState('');
   const [isAddParticipantsModalOpen, setIsAddParticipantsModalOpen] = useState(false);
+  const [isRenameModalOpen, setIsRenameModalOpen] = useState(false);
+  const [renameValue, setRenameValue] = useState('');
+  const [isRenaming, setIsRenaming] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const isVideoCallAvailable = chat?.type === 'private';
   const messageUserIds = messages.map((message) => message.userId);
@@ -55,6 +60,29 @@ export default function ChatWindow({
     return chat.name || 'Групповой чат';
   };
 
+  const openRenameModal = () => {
+    if (!chat || chat.type !== 'group') return;
+    setRenameValue(chat.name || '');
+    setIsRenameModalOpen(true);
+  };
+
+  const handleRenameSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!chat || chat.type !== 'group') return;
+    const nextName = renameValue.trim();
+    if (!nextName) return;
+
+    setIsRenaming(true);
+    try {
+      await onRenameChat(chat.id, nextName);
+      setIsRenameModalOpen(false);
+    } catch (error) {
+      console.error('Ошибка переименования чата:', error);
+    } finally {
+      setIsRenaming(false);
+    }
+  };
+
   if (!chat) return null;
 
   return (
@@ -73,13 +101,22 @@ export default function ChatWindow({
           </div>
           <div className="flex gap-2 flex-wrap">
             {chat.type === 'group' && (
-              <button
-                onClick={() => setIsAddParticipantsModalOpen(true)}
-                className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
-                type="button"
-              >
-                + Добавить
-              </button>
+              <>
+                <button
+                  onClick={openRenameModal}
+                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+                  type="button"
+                >
+                  Переименовать
+                </button>
+                <button
+                  onClick={() => setIsAddParticipantsModalOpen(true)}
+                  className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+                  type="button"
+                >
+                  + Добавить
+                </button>
+              </>
             )}
             <button
               onClick={onStartVideoCall}
@@ -156,6 +193,47 @@ export default function ChatWindow({
             await onAddParticipants(chat.id, participantIds);
           }}
         />
+      )}
+
+      {isRenameModalOpen && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full">
+            <h3 className="text-lg font-semibold mb-4">Переименовать чат</h3>
+            <form onSubmit={handleRenameSubmit}>
+              <div className="mb-4">
+                <label htmlFor="rename-chat" className="block text-sm font-medium text-gray-700 mb-2">
+                  Новое название
+                </label>
+                <input
+                  id="rename-chat"
+                  type="text"
+                  value={renameValue}
+                  onChange={(e) => setRenameValue(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Введите название"
+                  required
+                />
+              </div>
+              <div className="flex gap-2 justify-end">
+                <button
+                  type="button"
+                  onClick={() => setIsRenameModalOpen(false)}
+                  className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors"
+                  disabled={isRenaming}
+                >
+                  Отмена
+                </button>
+                <button
+                  type="submit"
+                  disabled={isRenaming || !renameValue.trim()}
+                  className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50"
+                >
+                  {isRenaming ? 'Сохранение...' : 'Сохранить'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );
