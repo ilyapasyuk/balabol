@@ -1,5 +1,6 @@
 import type { User } from 'firebase/auth';
 import { useState } from 'react';
+import { PlusIcon, UserPlusIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { useFriends } from '../hooks/useFriends';
 import { useUserProfiles } from '../hooks/useUserProfiles';
 import LoadingSpinner from './LoadingSpinner';
@@ -62,7 +63,10 @@ export default function AddParticipantsModal({
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
       <div className="bg-white rounded-lg p-6 max-w-md w-full max-h-[80vh] flex flex-col">
-        <h2 className="text-xl font-semibold mb-4">Добавить участников</h2>
+        <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+          <UserPlusIcon className="w-5 h-5" />
+          Добавить участников
+        </h2>
 
         {loading ? (
           <div className="flex justify-center p-4">
@@ -125,17 +129,19 @@ export default function AddParticipantsModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors"
+                className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors flex items-center gap-2"
                 disabled={adding}
               >
+                <XMarkIcon className="w-4 h-4" />
                 Отмена
               </button>
               <button
                 type="button"
                 onClick={handleSubmit}
                 disabled={adding || selectedFriends.size === 0}
-                className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50"
+                className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50 flex items-center gap-2"
               >
+                <PlusIcon className="w-4 h-4" />
                 {adding ? 'Добавление...' : `Добавить (${selectedFriends.size})`}
               </button>
             </div>

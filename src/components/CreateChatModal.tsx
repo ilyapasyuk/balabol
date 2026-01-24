@@ -1,6 +1,7 @@
 import type { User } from 'firebase/auth';
 import { useState } from 'react';
 import { useChats } from '../hooks/useChats';
+import { ChatBubbleLeftRightIcon, PlusIcon, XMarkIcon } from '@heroicons/react/24/outline';
 
 interface CreateChatModalProps {
   isOpen: boolean;
@@ -38,7 +39,10 @@ export default function CreateChatModal({ isOpen, onClose, currentUser }: Create
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
       <div className="bg-white rounded-lg p-6 max-w-md w-full">
-        <h2 className="text-xl font-semibold mb-4">Создать групповой чат</h2>
+        <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+          <ChatBubbleLeftRightIcon className="w-5 h-5" />
+          Создать групповой чат
+        </h2>
         <form onSubmit={handleSubmit}>
           <div className="mb-4">
             <label htmlFor="chat-name" className="block text-sm font-medium text-gray-700 mb-2">
@@ -74,15 +78,17 @@ export default function CreateChatModal({ isOpen, onClose, currentUser }: Create
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors"
+              className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors flex items-center gap-2"
             >
+              <XMarkIcon className="w-4 h-4" />
               Отмена
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50"
+              className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50 flex items-center gap-2"
             >
+              <PlusIcon className="w-4 h-4" />
               {loading ? 'Создание...' : 'Создать'}
             </button>
           </div>

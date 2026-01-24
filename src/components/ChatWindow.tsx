@@ -1,4 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
+import {
+  ChatBubbleOvalLeftEllipsisIcon,
+  CheckIcon,
+  ChevronLeftIcon,
+  PaperAirplaneIcon,
+  PencilSquareIcon,
+  UserPlusIcon,
+  UsersIcon,
+  VideoCameraIcon,
+  XMarkIcon,
+} from '@heroicons/react/24/outline';
 import type { Chat, Message } from '../types';
 import type { User } from 'firebase/auth';
 import { useUserProfiles } from '../hooks/useUserProfiles';
@@ -97,8 +108,9 @@ export default function ChatWindow({
             <button
               type="button"
               onClick={onBackToList}
-              className="md:hidden px-3 py-2 text-sm text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50"
+              className="md:hidden px-3 py-2 text-sm text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50 flex items-center gap-2"
             >
+              <ChevronLeftIcon className="w-4 h-4" />
               Назад
             </button>
             <h2 className="text-lg font-semibold text-gray-800">{getChatDisplayName(chat)}</h2>
@@ -108,33 +120,37 @@ export default function ChatWindow({
               <>
                 <button
                   onClick={() => setIsParticipantsModalOpen(true)}
-                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors flex items-center gap-2"
                   type="button"
                 >
+                  <UsersIcon className="w-4 h-4" />
                   Участники
                 </button>
                 <button
                   onClick={openRenameModal}
-                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors flex items-center gap-2"
                   type="button"
                 >
+                  <PencilSquareIcon className="w-4 h-4" />
                   Переименовать
                 </button>
                 <button
                   onClick={() => setIsAddParticipantsModalOpen(true)}
-                  className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+                  className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors flex items-center gap-2"
                   type="button"
                 >
-                  + Добавить
+                  <UserPlusIcon className="w-4 h-4" />
+                  Добавить
                 </button>
               </>
             )}
             <button
               onClick={onStartVideoCall}
-              className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+              className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-2"
               type="button"
               disabled={!isVideoCallAvailable}
             >
+              <VideoCameraIcon className="w-5 h-5" />
               Видеозвонок
             </button>
           </div>
@@ -146,7 +162,10 @@ export default function ChatWindow({
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {messages.length === 0 ? (
-          <div className="text-center text-gray-500 mt-8">Нет сообщений. Начните общение!</div>
+          <div className="text-center text-gray-500 mt-8 flex flex-col items-center gap-2">
+            <ChatBubbleOvalLeftEllipsisIcon className="w-10 h-10 text-gray-300" />
+            Нет сообщений. Начните общение!
+          </div>
         ) : (
           messages.map((message) => {
             const senderProfile = profiles[message.userId];
@@ -186,8 +205,9 @@ export default function ChatWindow({
           />
           <button
             type="submit"
-            className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+            className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center gap-2"
           >
+            <PaperAirplaneIcon className="w-5 h-5" />
             Отправить
           </button>
         </div>
@@ -242,16 +262,18 @@ export default function ChatWindow({
                 <button
                   type="button"
                   onClick={() => setIsRenameModalOpen(false)}
-                  className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors"
+                  className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors flex items-center gap-2"
                   disabled={isRenaming}
                 >
+                  <XMarkIcon className="w-4 h-4" />
                   Отмена
                 </button>
                 <button
                   type="submit"
                   disabled={isRenaming || !renameValue.trim()}
-                  className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50"
+                  className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50 flex items-center gap-2"
                 >
+                  <CheckIcon className="w-4 h-4" />
                   {isRenaming ? 'Сохранение...' : 'Сохранить'}
                 </button>
               </div>

@@ -1,5 +1,13 @@
 import type { User } from 'firebase/auth';
 import { useState } from 'react';
+import {
+  ArrowRightOnRectangleIcon,
+  ChatBubbleLeftRightIcon,
+  PlusIcon,
+  UserCircleIcon,
+  UserGroupIcon,
+  UserPlusIcon,
+} from '@heroicons/react/24/outline';
 import { Link } from 'react-router-dom';
 import { useFriends } from '../hooks/useFriends';
 import { useUserProfiles } from '../hooks/useUserProfiles';
@@ -131,8 +139,9 @@ export default function ChatSidebar({
           <button
             type="button"
             onClick={onSignOut}
-            className="text-gray-600 hover:text-gray-800 text-sm"
+            className="text-gray-600 hover:text-gray-800 text-sm flex items-center gap-2"
           >
+            <ArrowRightOnRectangleIcon className="w-4 h-4" />
             Выйти
           </button>
         </div>
@@ -147,7 +156,10 @@ export default function ChatSidebar({
                 : 'text-gray-600 hover:text-gray-800'
             }`}
           >
-            Чаты
+            <span className="flex items-center justify-center gap-2">
+              <ChatBubbleLeftRightIcon className="w-4 h-4" />
+              Чаты
+            </span>
           </button>
           <button
             type="button"
@@ -158,7 +170,10 @@ export default function ChatSidebar({
                 : 'text-gray-600 hover:text-gray-800'
             }`}
           >
-            Друзья
+            <span className="flex items-center justify-center gap-2">
+              <UserGroupIcon className="w-4 h-4" />
+              Друзья
+            </span>
           </button>
         </div>
 
@@ -167,17 +182,19 @@ export default function ChatSidebar({
             <button
               type="button"
               onClick={() => setIsCreateModalOpen(true)}
-              className="w-full px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+              className="w-full px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center justify-center gap-2"
             >
-              + Создать групповой чат
+              <PlusIcon className="w-5 h-5" />
+              Создать групповой чат
             </button>
           ) : (
             <button
               type="button"
               onClick={() => setIsAddFriendModalOpen(true)}
-              className="w-full px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+              className="w-full px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors flex items-center justify-center gap-2"
             >
-              + Добавить друга
+              <UserPlusIcon className="w-5 h-5" />
+              Добавить друга
             </button>
           )}
         </div>
@@ -239,7 +256,11 @@ export default function ChatSidebar({
               <div className="text-sm text-gray-500 truncate">{user.email}</div>
             </div>
           </div>
-          <Link to="/profile" className="mt-3 block text-sm text-blue-600 hover:text-blue-700">
+          <Link
+            to="/profile"
+            className="mt-3 block text-sm text-blue-600 hover:text-blue-700 flex items-center gap-2"
+          >
+            <UserCircleIcon className="w-4 h-4" />
             Профиль
           </Link>
         </div>

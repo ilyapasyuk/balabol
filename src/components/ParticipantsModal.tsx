@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { TrashIcon, UsersIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import type { UserProfile } from '../hooks/useUserProfiles';
 
 interface ParticipantsModalProps {
@@ -47,12 +48,16 @@ export default function ParticipantsModal({
     <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
       <div className="bg-white rounded-lg p-6 max-w-md w-full max-h-[80vh] flex flex-col">
         <div className="flex items-center justify-between gap-3 mb-4">
-          <h2 className="text-xl font-semibold">Участники</h2>
+          <h2 className="text-xl font-semibold flex items-center gap-2">
+            <UsersIcon className="w-5 h-5" />
+            Участники
+          </h2>
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1 text-sm text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors"
+            className="px-3 py-1 text-sm text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors flex items-center gap-2"
           >
+            <XMarkIcon className="w-4 h-4" />
             Закрыть
           </button>
         </div>
@@ -98,8 +103,9 @@ export default function ParticipantsModal({
                       type="button"
                       onClick={() => handleRemove(participantId)}
                       disabled={removingId === participantId}
-                      className="px-3 py-2 text-sm text-red-600 border border-red-200 rounded-lg hover:bg-red-50 disabled:opacity-50"
+                      className="px-3 py-2 text-sm text-red-600 border border-red-200 rounded-lg hover:bg-red-50 disabled:opacity-50 flex items-center gap-2"
                     >
+                      <TrashIcon className="w-4 h-4" />
                       {removingId === participantId ? 'Удаление...' : 'Удалить'}
                     </button>
                   )}

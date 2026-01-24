@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { PhoneXMarkIcon, VideoCameraIcon } from '@heroicons/react/24/outline';
 import { get, onValue, off, push, ref, remove, set } from 'firebase/database';
 import { database } from '../config/firebase';
 
@@ -187,7 +188,10 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
       <div className="bg-white rounded-xl shadow-xl w-full max-w-4xl p-4 space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-lg font-semibold text-gray-800">Видеозвонок</h3>
+            <h3 className="text-lg font-semibold text-gray-800 flex items-center gap-2">
+              <VideoCameraIcon className="w-5 h-5" />
+              Видеозвонок
+            </h3>
             <p className="text-sm text-gray-500">
               {status}
               {participantCount > 0 ? ` • участников: ${participantCount}` : ''}
@@ -196,8 +200,9 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+            className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors flex items-center gap-2"
           >
+            <PhoneXMarkIcon className="w-5 h-5" />
             Завершить
           </button>
         </div>
