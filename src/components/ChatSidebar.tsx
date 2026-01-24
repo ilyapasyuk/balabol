@@ -264,7 +264,7 @@ export default function ChatSidebar({
           )}
         </div>
 
-        <div className="px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-gray-200">
+        <div className="mt-auto px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-gray-200">
           <div className="flex items-center gap-3">
             {user.photoURL && (
               <img
