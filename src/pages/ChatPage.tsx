@@ -18,15 +18,17 @@ export default function ChatPage() {
   if (!user) return null;
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <ChatSidebar
-        chats={chats}
-        loading={chatsLoading}
-        selectedChatId={selectedChatId}
-        onSelectChat={setSelectedChatId}
-        user={user}
-        onSignOut={signOut}
-      />
+    <div className="flex h-screen bg-gray-50 flex-col md:flex-row">
+      <div className={`${selectedChatId ? 'hidden' : 'flex'} md:flex`}>
+        <ChatSidebar
+          chats={chats}
+          loading={chatsLoading}
+          selectedChatId={selectedChatId}
+          onSelectChat={setSelectedChatId}
+          user={user}
+          onSignOut={signOut}
+        />
+      </div>
       {selectedChatId ? (
         <>
           <ChatWindow
@@ -38,6 +40,7 @@ export default function ChatPage() {
             onAddParticipants={async (chatId, participantIds) => {
               await addParticipantsToChat(chatId, participantIds);
             }}
+            onBackToList={() => setSelectedChatId(null)}
           />
           {isVideoCallActive && (
             <VideoCall
@@ -49,7 +52,7 @@ export default function ChatPage() {
           )}
         </>
       ) : (
-        <div className="flex-1 flex items-center justify-center text-gray-500">
+        <div className="hidden md:flex flex-1 items-center justify-center text-gray-500">
           <div className="text-center">
             <h2 className="text-2xl font-semibold mb-2">Выберите чат</h2>
             <p>Выберите существующий чат или создайте новый</p>
