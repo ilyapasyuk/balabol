@@ -43,6 +43,7 @@ export default function ChatPage() {
             <VideoCall
               chatId={selectedChatId}
               userId={user.uid}
+              participants={selectedChat?.participants || []}
               onClose={() => setIsVideoCallActive(false)}
             />
           )}

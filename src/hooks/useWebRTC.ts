@@ -1,4 +1,8 @@
-import { useRef, useState, useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+interface UseWebRTCOptions {
+  onIceCandidate?: (candidate: RTCIceCandidateInit) => void;
+}
 
 interface UseWebRTCReturn {
   localStream: MediaStream | null;
@@ -14,12 +18,18 @@ interface UseWebRTCReturn {
   getPeerConnection: () => RTCPeerConnection | null;
 }
 
-export function useWebRTC(): UseWebRTCReturn {
+export function useWebRTC(options: UseWebRTCOptions = {}): UseWebRTCReturn {
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   const [isCallActive, setIsCallActive] = useState(false);
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
+  const pendingIceCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
+  const iceHandlerRef = useRef<UseWebRTCOptions['onIceCandidate']>(options.onIceCandidate);
+
+  useEffect(() => {
+    iceHandlerRef.current = options.onIceCandidate;
+  }, [options.onIceCandidate]);
 
   const getPeerConnection = useCallback(() => {
     if (!peerConnectionRef.current) {
@@ -35,8 +45,10 @@ export function useWebRTC(): UseWebRTCReturn {
       };
 
       pc.onicecandidate = (event) => {
-        if (event.candidate) {
-          // Отправка кандидата через Firebase
+        if (!event.candidate) return;
+        const handler = iceHandlerRef.current;
+        if (handler) {
+          handler(event.candidate.toJSON());
         }
       };
 
@@ -75,6 +87,7 @@ export function useWebRTC(): UseWebRTCReturn {
       peerConnectionRef.current.close();
       peerConnectionRef.current = null;
     }
+    pendingIceCandidatesRef.current = [];
     setLocalStream(null);
     setRemoteStream(null);
     setIsCallActive(false);
@@ -114,9 +127,12 @@ export function useWebRTC(): UseWebRTCReturn {
   const addIceCandidate = useCallback(
     async (candidate: RTCIceCandidateInit) => {
       const pc = getPeerConnection();
-      if (pc && candidate.candidate) {
+      if (!pc || !candidate.candidate) return;
+      if (pc.remoteDescription && pc.remoteDescription.type) {
         await pc.addIceCandidate(new RTCIceCandidate(candidate));
+        return;
       }
+      pendingIceCandidatesRef.current.push(candidate);
     },
     [getPeerConnection],
   );
@@ -125,6 +141,15 @@ export function useWebRTC(): UseWebRTCReturn {
     async (description: RTCSessionDescriptionInit) => {
       const pc = getPeerConnection();
       await pc.setRemoteDescription(new RTCSessionDescription(description));
+      if (pendingIceCandidatesRef.current.length > 0) {
+        const pending = [...pendingIceCandidatesRef.current];
+        pendingIceCandidatesRef.current = [];
+        for (const candidate of pending) {
+          if (candidate.candidate) {
+            await pc.addIceCandidate(new RTCIceCandidate(candidate));
+          }
+        }
+      }
     },
     [getPeerConnection],
   );

@@ -25,6 +25,7 @@ export interface Chat {
 
 export interface CallOffer {
   type: 'offer' | 'answer' | 'ice-candidate';
+  callId: string;
   from: string;
   to: string;
   data: RTCSessionDescriptionInit | RTCIceCandidateInit;

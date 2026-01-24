@@ -25,6 +25,7 @@ export default function ChatWindow({
   const [isAddParticipantsModalOpen, setIsAddParticipantsModalOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { friends } = useFriends(currentUser.uid);
+  const isVideoCallAvailable = chat?.type === 'private';
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -74,8 +75,9 @@ export default function ChatWindow({
             )}
             <button
               onClick={onStartVideoCall}
-              className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+              className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
               type="button"
+              disabled={!isVideoCallAvailable}
             >
               Видеозвонок
             </button>
