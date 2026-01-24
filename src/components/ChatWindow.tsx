@@ -101,57 +101,59 @@ export default function ChatWindow({
   if (!chat) return null;
 
   return (
-    <div className="flex-1 flex flex-col">
-      <div className="bg-white border-b border-gray-200 p-4">
+    <div className="flex-1 flex flex-col min-w-0 min-h-0">
+      <div className="bg-white border-b border-gray-200 px-4 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] md:pt-4 shrink-0">
         <div className="flex items-center justify-between gap-3 flex-wrap mb-2">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={onBackToList}
-              className="md:hidden px-3 py-2 text-sm text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50 flex items-center gap-2"
+              className="md:hidden px-2.5 py-1.5 text-xs sm:text-sm text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50 flex items-center gap-2"
             >
               <ChevronLeftIcon className="w-4 h-4" />
               Назад
             </button>
-            <h2 className="text-lg font-semibold text-gray-800">{getChatDisplayName(chat)}</h2>
+            <h2 className="text-lg font-semibold text-gray-800 truncate max-w-[60vw] md:max-w-none">
+              {getChatDisplayName(chat)}
+            </h2>
           </div>
           <div className="flex gap-2 flex-wrap">
             {chat.type === 'group' && (
               <>
                 <button
                   onClick={() => setIsParticipantsModalOpen(true)}
-                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors flex items-center gap-2"
+                  className="px-3 py-2 md:px-4 md:py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors flex items-center gap-2 text-sm"
                   type="button"
                 >
                   <UsersIcon className="w-4 h-4" />
-                  Участники
+                  <span className="hidden sm:inline">Участники</span>
                 </button>
                 <button
                   onClick={openRenameModal}
-                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors flex items-center gap-2"
+                  className="px-3 py-2 md:px-4 md:py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors flex items-center gap-2 text-sm"
                   type="button"
                 >
                   <PencilSquareIcon className="w-4 h-4" />
-                  Переименовать
+                  <span className="hidden sm:inline">Переименовать</span>
                 </button>
                 <button
                   onClick={() => setIsAddParticipantsModalOpen(true)}
-                  className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors flex items-center gap-2"
+                  className="px-3 py-2 md:px-4 md:py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors flex items-center gap-2 text-sm"
                   type="button"
                 >
                   <UserPlusIcon className="w-4 h-4" />
-                  Добавить
+                  <span className="hidden sm:inline">Добавить</span>
                 </button>
               </>
             )}
             <button
               onClick={onStartVideoCall}
-              className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-2"
+              className="px-3 py-2 md:px-4 md:py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-2 text-sm"
               type="button"
               disabled={!isVideoCallAvailable}
             >
               <VideoCameraIcon className="w-5 h-5" />
-              Видеозвонок
+              <span className="hidden sm:inline">Видеозвонок</span>
             </button>
           </div>
         </div>
@@ -160,7 +162,7 @@ export default function ChatWindow({
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
         {messages.length === 0 ? (
           <div className="text-center text-gray-500 mt-8 flex flex-col items-center gap-2">
             <ChatBubbleOvalLeftEllipsisIcon className="w-10 h-10 text-gray-300" />
@@ -176,26 +178,29 @@ export default function ChatWindow({
               message.userId;
 
             return (
-            <div key={message.id} className="flex flex-col max-w-[70%]">
-              <div className="text-xs text-gray-500 mb-1">{senderName}</div>
-              <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-200">
-                <p className="text-gray-800">{message.text}</p>
+              <div key={message.id} className="flex flex-col max-w-[85%] md:max-w-[70%]">
+                <div className="text-xs text-gray-500 mb-1">{senderName}</div>
+                <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-200">
+                  <p className="text-gray-800">{message.text}</p>
+                </div>
+                <div className="text-xs text-gray-400 mt-1">
+                  {new Date(message.timestamp).toLocaleTimeString('ru-RU', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </div>
               </div>
-              <div className="text-xs text-gray-400 mt-1">
-                {new Date(message.timestamp).toLocaleTimeString('ru-RU', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              </div>
-            </div>
             );
           })
         )}
         <div ref={messagesEndRef} />
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white border-t border-gray-200 p-4">
-        <div className="flex gap-2">
+      <form
+        onSubmit={handleSubmit}
+        className="bg-white border-t border-gray-200 px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+      >
+        <div className="flex flex-col sm:flex-row gap-2">
           <input
             type="text"
             value={inputText}
@@ -205,7 +210,7 @@ export default function ChatWindow({
           />
           <button
             type="submit"
-            className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center gap-2"
+            className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center justify-center gap-2"
           >
             <PaperAirplaneIcon className="w-5 h-5" />
             Отправить

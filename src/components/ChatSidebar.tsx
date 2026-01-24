@@ -155,8 +155,8 @@ export default function ChatSidebar({
 
   return (
     <>
-      <div className="w-full md:w-80 bg-white border-r border-gray-200 flex flex-col">
-        <div className="p-4 border-b border-gray-200 flex items-center justify-between">
+      <div className="w-full md:w-80 bg-white border-r border-gray-200 flex flex-col h-full">
+        <div className="px-4 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] md:pt-4 border-b border-gray-200 flex items-center justify-between">
           <h1 className="text-xl font-bold text-gray-800">Balabol</h1>
           <button
             type="button"
@@ -264,7 +264,7 @@ export default function ChatSidebar({
           )}
         </div>
 
-        <div className="p-4 border-t border-gray-200">
+        <div className="mt-auto px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-gray-200">
           <div className="flex items-center gap-3">
             {user.photoURL && (
               <img

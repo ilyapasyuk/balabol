@@ -1,6 +1,11 @@
+import {
+  ArrowsPointingInIcon,
+  ArrowsPointingOutIcon,
+  PhoneXMarkIcon,
+  VideoCameraIcon,
+} from '@heroicons/react/24/outline';
+import { get, off, onValue, push, ref, remove, set } from 'firebase/database';
 import { useEffect, useRef, useState } from 'react';
-import { PhoneXMarkIcon, VideoCameraIcon } from '@heroicons/react/24/outline';
-import { get, onValue, off, push, ref, remove, set } from 'firebase/database';
 import { database } from '../config/firebase';
 
 interface VideoCallProps {
@@ -25,6 +30,7 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
   const answerCandidatesSeenRef = useRef<Set<string>>(new Set());
   const [status, setStatus] = useState('Подключение...');
   const [error, setError] = useState<string | null>(null);
+  const [isDocked, setIsDocked] = useState(false);
 
   useEffect(() => {
     let isActive = true;
@@ -184,11 +190,33 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
   const participantCount = participants.length;
 
   return (
-    <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-6">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-4xl p-4 space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-lg font-semibold text-gray-800 flex items-center gap-2">
+    <div
+      className={`fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 ${
+        isDocked
+          ? 'bg-black/70 md:bg-transparent md:items-start md:justify-end md:pointer-events-none'
+          : 'bg-black/70'
+      }`}
+    >
+      <div
+        className={`bg-white rounded-xl shadow-xl w-full p-4 space-y-4 overflow-y-auto pointer-events-auto ${
+          isDocked
+            ? 'max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] md:max-h-[70dvh] md:w-[420px] md:max-w-[420px] md:mt-6'
+            : 'max-w-4xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)]'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <button
+              type="button"
+              onClick={() => setIsDocked((prev) => !prev)}
+              className="hidden md:flex items-center gap-2 text-left"
+            >
+              <h3 className="text-lg font-semibold text-gray-800 flex items-center gap-2">
+                <VideoCameraIcon className="w-5 h-5" />
+                Видеозвонок
+              </h3>
+            </button>
+            <h3 className="md:hidden text-lg font-semibold text-gray-800 flex items-center gap-2">
               <VideoCameraIcon className="w-5 h-5" />
               Видеозвонок
             </h3>
@@ -197,14 +225,29 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
               {participantCount > 0 ? ` • участников: ${participantCount}` : ''}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors flex items-center gap-2"
-          >
-            <PhoneXMarkIcon className="w-5 h-5" />
-            Завершить
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsDocked((prev) => !prev)}
+              className="flex items-center justify-center w-10 h-10 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+              aria-label={isDocked ? 'Развернуть видеозвонок' : 'Свернуть видеозвонок'}
+              title={isDocked ? 'Развернуть' : 'Свернуть'}
+            >
+              {isDocked ? (
+                <ArrowsPointingOutIcon className="w-5 h-5" />
+              ) : (
+                <ArrowsPointingInIcon className="w-5 h-5" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors flex items-center gap-2"
+            >
+              <PhoneXMarkIcon className="w-5 h-5" />
+              Завершить
+            </button>
+          </div>
         </div>
 
         {error && (
@@ -213,15 +256,26 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-gray-900 rounded-lg overflow-hidden relative">
-            <video ref={localVideoRef} autoPlay muted playsInline className="w-full h-full" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+          <div className="bg-gray-900 rounded-lg overflow-hidden relative aspect-video max-h-[35dvh] md:max-h-none">
+            <video
+              ref={localVideoRef}
+              autoPlay
+              muted
+              playsInline
+              className="w-full h-full object-cover"
+            />
             <span className="absolute bottom-2 left-2 text-xs text-white bg-black/60 px-2 py-1 rounded">
               Вы
             </span>
           </div>
-          <div className="bg-gray-900 rounded-lg overflow-hidden relative">
-            <video ref={remoteVideoRef} autoPlay playsInline className="w-full h-full" />
+          <div className="bg-gray-900 rounded-lg overflow-hidden relative aspect-video max-h-[35dvh] md:max-h-none">
+            <video
+              ref={remoteVideoRef}
+              autoPlay
+              playsInline
+              className="w-full h-full object-cover"
+            />
             <span className="absolute bottom-2 left-2 text-xs text-white bg-black/60 px-2 py-1 rounded">
               Собеседник
             </span>
