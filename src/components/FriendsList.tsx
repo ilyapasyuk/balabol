@@ -1,32 +1,32 @@
-import type { User } from 'firebase/auth';
-import { useFriends, type Friend } from '../hooks/useFriends';
-import { useChats } from '../hooks/useChats';
-import LoadingSpinner from './LoadingSpinner';
+import type { User } from 'firebase/auth'
+import { useChats } from '../hooks/useChats'
+import { type Friend, useFriends } from '../hooks/useFriends'
+import LoadingSpinner from './LoadingSpinner'
 
 interface FriendsListProps {
-  user: User;
-  onSelectChat: (chatId: string) => void;
+  user: User
+  onSelectChat: (chatId: string) => void
 }
 
 export default function FriendsList({ user, onSelectChat }: FriendsListProps) {
-  const { friends, loading } = useFriends(user.uid);
-  const { createPrivateChat } = useChats(user.uid);
+  const { friends, loading } = useFriends(user.uid)
+  const { createPrivateChat } = useChats(user.uid)
 
   const handleStartChat = async (friend: Friend) => {
     try {
-      const chatId = await createPrivateChat(user.uid, friend.uid);
-      onSelectChat(chatId);
+      const chatId = await createPrivateChat(user.uid, friend.uid)
+      onSelectChat(chatId)
     } catch (error) {
-      console.error('Ошибка создания чата:', error);
+      console.error('Ошибка создания чата:', error)
     }
-  };
+  }
 
   if (loading) {
     return (
       <div className="flex justify-center p-4">
         <LoadingSpinner />
       </div>
-    );
+    )
   }
 
   if (friends.length === 0) {
@@ -34,12 +34,12 @@ export default function FriendsList({ user, onSelectChat }: FriendsListProps) {
       <div className="p-4 text-center text-gray-500 text-sm">
         Нет друзей. Добавьте друга по email.
       </div>
-    );
+    )
   }
 
   return (
     <div className="divide-y divide-gray-200">
-      {friends.map((friend) => (
+      {friends.map(friend => (
         <button
           type="button"
           key={friend.id}
@@ -68,5 +68,5 @@ export default function FriendsList({ user, onSelectChat }: FriendsListProps) {
         </button>
       ))}
     </div>
-  );
+  )
 }

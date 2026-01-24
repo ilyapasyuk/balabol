@@ -1,22 +1,22 @@
-import type { User } from 'firebase/auth';
-import { useState } from 'react';
-import type { Chat } from '../types';
-import CreateChatModal from './CreateChatModal';
-import AddFriendModal from './AddFriendModal';
-import FriendsList from './FriendsList';
-import LoadingSpinner from './LoadingSpinner';
-import { useFriends } from '../hooks/useFriends';
+import type { User } from 'firebase/auth'
+import { useState } from 'react'
+import { useFriends } from '../hooks/useFriends'
+import type { Chat } from '../types'
+import AddFriendModal from './AddFriendModal'
+import CreateChatModal from './CreateChatModal'
+import FriendsList from './FriendsList'
+import LoadingSpinner from './LoadingSpinner'
 
 interface ChatSidebarProps {
-  chats: Chat[];
-  loading: boolean;
-  selectedChatId: string | null;
-  onSelectChat: (chatId: string) => void;
-  user: User;
-  onSignOut: () => void;
+  chats: Chat[]
+  loading: boolean
+  selectedChatId: string | null
+  onSelectChat: (chatId: string) => void
+  user: User
+  onSignOut: () => void
 }
 
-type Tab = 'chats' | 'friends';
+type Tab = 'chats' | 'friends'
 
 export default function ChatSidebar({
   chats,
@@ -26,22 +26,22 @@ export default function ChatSidebar({
   user,
   onSignOut,
 }: ChatSidebarProps) {
-  const [activeTab, setActiveTab] = useState<Tab>('chats');
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [isAddFriendModalOpen, setIsAddFriendModalOpen] = useState(false);
-  const { friends } = useFriends(user.uid);
+  const [activeTab, setActiveTab] = useState<Tab>('chats')
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+  const [isAddFriendModalOpen, setIsAddFriendModalOpen] = useState(false)
+  const { friends } = useFriends(user.uid)
 
   const getChatDisplayName = (chat: Chat) => {
     if (chat.type === 'private') {
-      const otherParticipantId = chat.participants.find((id) => id !== user.uid);
+      const otherParticipantId = chat.participants.find(id => id !== user.uid)
       if (otherParticipantId) {
-        const friend = friends.find((f) => f.uid === otherParticipantId);
-        return friend?.displayName || friend?.email || otherParticipantId;
+        const friend = friends.find(f => f.uid === otherParticipantId)
+        return friend?.displayName || friend?.email || otherParticipantId
       }
-      return 'Приватный чат';
+      return 'Приватный чат'
     }
-    return chat.name || 'Групповой чат';
-  };
+    return chat.name || 'Групповой чат'
+  }
 
   return (
     <>
@@ -112,7 +112,7 @@ export default function ChatSidebar({
               <div className="p-4 text-center text-gray-500">Нет чатов. Создайте новый чат.</div>
             ) : (
               <div className="divide-y divide-gray-200">
-                {chats.map((chat) => (
+                {chats.map(chat => (
                   <button
                     type="button"
                     key={chat.id}
@@ -132,7 +132,10 @@ export default function ChatSidebar({
               </div>
             )
           ) : (
-            <FriendsList user={user} onSelectChat={onSelectChat} />
+            <FriendsList
+              user={user}
+              onSelectChat={onSelectChat}
+            />
           )}
         </div>
 
@@ -165,5 +168,5 @@ export default function ChatSidebar({
         currentUser={user}
       />
     </>
-  );
+  )
 }

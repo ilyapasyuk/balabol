@@ -1,62 +1,65 @@
-import { useState, useEffect, useRef } from 'react';
-import { ref, onValue, push, set, get, off, update } from 'firebase/database';
-import { database } from '../config/firebase';
-import type { Chat } from '../types';
+import { get, off, onValue, push, ref, set, update } from 'firebase/database'
+import { useEffect, useRef, useState } from 'react'
+import { database } from '../config/firebase'
+import type { Chat } from '../types'
 
 export function useChats(userId: string | null) {
-  const [chats, setChats] = useState<Chat[]>([]);
-  const [loading, setLoading] = useState(true);
-  const chatsRef = useRef<ReturnType<typeof onValue> | null>(null);
+  const [chats, setChats] = useState<Chat[]>([])
+  const [loading, setLoading] = useState(true)
+  const chatsRef = useRef<ReturnType<typeof onValue> | null>(null)
 
   useEffect(() => {
     if (!userId) {
-      setChats([]);
-      setLoading(false);
-      return;
+      setChats([])
+      setLoading(false)
+      return
     }
 
-    const chatsQuery = ref(database, 'chats');
-    setLoading(true);
+    const chatsQuery = ref(database, 'chats')
+    setLoading(true)
 
     chatsRef.current = onValue(
       chatsQuery,
-      (snapshot) => {
-        const data = snapshot.val();
+      snapshot => {
+        const data = snapshot.val()
         if (data) {
           const chatsList: Chat[] = Object.entries(data)
-            .map(([id, chat]: [string, any]) => ({
-              id,
-              ...chat,
-              lastMessageTime: chat.lastMessageTime || 0,
-            }))
-            .filter((chat) => {
+            .map(
+              ([id, chat]: [string, Record<string, unknown>]) =>
+                ({
+                  id,
+                  ...chat,
+                  lastMessageTime: (chat.lastMessageTime as number) || 0,
+                }) as Chat,
+            )
+            .filter(chat => {
               if (chat.type === 'private') {
-                return chat.participants?.includes(userId);
+                return chat.participants?.includes(userId)
               }
-              return chat.participants?.includes(userId);
+              return chat.participants?.includes(userId)
             })
-            .sort((a, b) => b.lastMessageTime - a.lastMessageTime);
-          setChats(chatsList);
+            .sort((a, b) => b.lastMessageTime - a.lastMessageTime)
+          setChats(chatsList)
         } else {
-          setChats([]);
+          setChats([])
         }
-        setLoading(false);
+        setLoading(false)
       },
-      (error) => {
-        console.error('Ошибка загрузки чатов:', error);
-        setLoading(false);
+      error => {
+        console.error('Ошибка загрузки чатов:', error)
+        setLoading(false)
       },
-    );
+    )
 
     return () => {
       if (chatsRef.current) {
-        off(chatsQuery, 'value', chatsRef.current);
+        off(chatsQuery, 'value', chatsRef.current)
       }
-    };
-  }, [userId]);
+    }
+  }, [userId])
 
   const createGroupChat = async (name: string, userId: string, participantIds: string[]) => {
-    const chatsRef = ref(database, 'chats');
+    const chatsRef = ref(database, 'chats')
     const newChat = await push(chatsRef, {
       name,
       type: 'group',
@@ -64,19 +67,19 @@ export function useChats(userId: string | null) {
       createdBy: userId,
       createdAt: Date.now(),
       lastMessageTime: 0,
-    });
-    return newChat.key;
-  };
+    })
+    return newChat.key
+  }
 
   const createPrivateChat = async (userId1: string, userId2: string) => {
-    const participants = [userId1, userId2].sort();
-    const chatId = participants.join('_');
+    const participants = [userId1, userId2].sort()
+    const chatId = participants.join('_')
 
-    const existingChatRef = ref(database, `chats/${chatId}`);
-    const snapshot = await get(existingChatRef);
+    const existingChatRef = ref(database, `chats/${chatId}`)
+    const snapshot = await get(existingChatRef)
 
     if (snapshot.exists()) {
-      return chatId;
+      return chatId
     }
 
     await set(existingChatRef, {
@@ -84,31 +87,31 @@ export function useChats(userId: string | null) {
       participants,
       createdAt: Date.now(),
       lastMessageTime: 0,
-    });
+    })
 
-    return chatId;
-  };
+    return chatId
+  }
 
   const addParticipantsToChat = async (chatId: string, participantIds: string[]) => {
-    const chatRef = ref(database, `chats/${chatId}`);
-    const snapshot = await get(chatRef);
+    const chatRef = ref(database, `chats/${chatId}`)
+    const snapshot = await get(chatRef)
 
     if (!snapshot.exists()) {
-      throw new Error('Чат не найден');
+      throw new Error('Чат не найден')
     }
 
-    const chat = snapshot.val();
+    const chat = snapshot.val()
     if (chat.type !== 'group') {
-      throw new Error('Можно добавлять участников только в групповые чаты');
+      throw new Error('Можно добавлять участников только в групповые чаты')
     }
 
-    const currentParticipants = chat.participants || [];
-    const newParticipants = [...new Set([...currentParticipants, ...participantIds])];
+    const currentParticipants = chat.participants || []
+    const newParticipants = [...new Set([...currentParticipants, ...participantIds])]
 
     await update(chatRef, {
       participants: newParticipants,
-    });
-  };
+    })
+  }
 
-  return { chats, loading, createGroupChat, createPrivateChat, addParticipantsToChat };
+  return { chats, loading, createGroupChat, createPrivateChat, addParticipantsToChat }
 }

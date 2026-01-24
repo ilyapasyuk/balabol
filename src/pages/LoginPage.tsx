@@ -1,20 +1,20 @@
-import { useState } from 'react';
-import { useAuth } from '../hooks/useAuth';
+import { useState } from 'react'
+import { useAuth } from '../hooks/useAuth'
 
 export default function LoginPage() {
-  const { signInWithGoogle } = useAuth();
-  const [loading, setLoading] = useState(false);
+  const { signInWithGoogle } = useAuth()
+  const [loading, setLoading] = useState(false)
 
   const handleSignIn = async () => {
-    setLoading(true);
+    setLoading(true)
     try {
-      await signInWithGoogle();
+      await signInWithGoogle()
     } catch (error) {
-      console.error('Ошибка входа:', error);
+      console.error('Ошибка входа:', error)
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-gray-100 p-4">
@@ -26,6 +26,7 @@ export default function LoginPage() {
           Войдите с помощью Google аккаунта
         </p>
         <button
+          type="button"
           onClick={handleSignIn}
           disabled={loading}
           className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm md:text-base touch-manipulation"
@@ -34,7 +35,13 @@ export default function LoginPage() {
             'Вход...'
           ) : (
             <>
-              <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
+              <svg
+                className="w-5 h-5 flex-shrink-0"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                role="img"
+                aria-label="Google"
+              >
                 <path
                   d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                   fill="#4285F4"
@@ -58,5 +65,5 @@ export default function LoginPage() {
         </button>
       </div>
     </div>
-  );
+  )
 }

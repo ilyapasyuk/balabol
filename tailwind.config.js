@@ -5,15 +5,4 @@ export default {
     extend: {},
   },
   plugins: [],
-};
-
-
-
-
-
-
-
-
-
-
-
+}

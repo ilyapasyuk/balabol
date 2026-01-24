@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import ChatSidebar from '../components/ChatSidebar'
 import ChatWindow from '../components/ChatWindow'
-import VideoCall from '../components/VideoCall'
+import { VideoCall } from '../components/VideoCall'
 import { useAuth } from '../hooks/useAuth'
 import { useChat } from '../hooks/useChat'
 import { useChats } from '../hooks/useChats'
@@ -46,9 +46,8 @@ export default function ChatPage() {
           />
           {isVideoCallActive && selectedChat && (
             <VideoCall
-              chatId={selectedChatId}
-              userId={user.uid}
-              participants={selectedChat.participants}
+              chatId={selectedChat.id}
+              currentUser={user}
               onClose={() => setIsVideoCallActive(false)}
             />
           )}

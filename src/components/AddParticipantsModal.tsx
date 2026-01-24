@@ -1,15 +1,15 @@
-import type { User } from 'firebase/auth';
-import { useState } from 'react';
-import { useFriends } from '../hooks/useFriends';
-import LoadingSpinner from './LoadingSpinner';
+import type { User } from 'firebase/auth'
+import { useState } from 'react'
+import { useFriends } from '../hooks/useFriends'
+import LoadingSpinner from './LoadingSpinner'
 
 interface AddParticipantsModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  currentUser: User;
-  chatId: string;
-  existingParticipants: string[];
-  onAddParticipants: (participantIds: string[]) => Promise<void>;
+  isOpen: boolean
+  onClose: () => void
+  currentUser: User
+  chatId: string
+  existingParticipants: string[]
+  onAddParticipants: (participantIds: string[]) => Promise<void>
 }
 
 export default function AddParticipantsModal({
@@ -19,43 +19,43 @@ export default function AddParticipantsModal({
   existingParticipants,
   onAddParticipants,
 }: AddParticipantsModalProps) {
-  const { friends, loading } = useFriends(currentUser.uid);
-  const [selectedFriends, setSelectedFriends] = useState<Set<string>>(new Set());
-  const [adding, setAdding] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { friends, loading } = useFriends(currentUser.uid)
+  const [selectedFriends, setSelectedFriends] = useState<Set<string>>(new Set())
+  const [adding, setAdding] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  if (!isOpen) return null;
+  if (!isOpen) return null
 
   // Фильтруем друзей, которые еще не в чате
-  const availableFriends = friends.filter((friend) => !existingParticipants.includes(friend.uid));
+  const availableFriends = friends.filter(friend => !existingParticipants.includes(friend.uid))
 
   const handleToggleFriend = (friendId: string) => {
-    const newSelected = new Set(selectedFriends);
+    const newSelected = new Set(selectedFriends)
     if (newSelected.has(friendId)) {
-      newSelected.delete(friendId);
+      newSelected.delete(friendId)
     } else {
-      newSelected.add(friendId);
+      newSelected.add(friendId)
     }
-    setSelectedFriends(newSelected);
-  };
+    setSelectedFriends(newSelected)
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (selectedFriends.size === 0) return;
+    e.preventDefault()
+    if (selectedFriends.size === 0) return
 
-    setAdding(true);
-    setError(null);
+    setAdding(true)
+    setError(null)
 
     try {
-      await onAddParticipants(Array.from(selectedFriends));
-      setSelectedFriends(new Set());
-      onClose();
+      await onAddParticipants(Array.from(selectedFriends))
+      setSelectedFriends(new Set())
+      onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ошибка добавления участников');
+      setError(err instanceof Error ? err.message : 'Ошибка добавления участников')
     } finally {
-      setAdding(false);
+      setAdding(false)
     }
-  };
+  }
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
@@ -74,7 +74,7 @@ export default function AddParticipantsModal({
           <>
             <div className="flex-1 overflow-y-auto mb-4">
               <div className="space-y-2">
-                {availableFriends.map((friend) => (
+                {availableFriends.map(friend => (
                   <label
                     key={friend.id}
                     className="flex items-center gap-2 md:gap-3 p-2 md:p-3 hover:bg-gray-50 rounded-lg cursor-pointer touch-manipulation"
@@ -137,5 +137,5 @@ export default function AddParticipantsModal({
         )}
       </div>
     </div>
-  );
+  )
 }

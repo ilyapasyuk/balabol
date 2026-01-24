@@ -1,6 +1,6 @@
-import { initializeApp } from 'firebase/app';
-import { GoogleAuthProvider, getAuth } from 'firebase/auth';
-import { getDatabase } from 'firebase/database';
+import { initializeApp } from 'firebase/app'
+import { GoogleAuthProvider, getAuth } from 'firebase/auth'
+import { getDatabase } from 'firebase/database'
 
 // const firebaseConfig = {
 //   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -21,9 +21,9 @@ const firebaseConfig = {
   messagingSenderId: '697450674644',
   appId: '1:697450674644:web:15e0d3796296cd10243e41',
   measurementId: 'G-7Z2P58R230',
-};
+}
 
-const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-export const database = getDatabase(app);
-export const googleProvider = new GoogleAuthProvider();
+const app = initializeApp(firebaseConfig)
+export const auth = getAuth(app)
+export const database = getDatabase(app)
+export const googleProvider = new GoogleAuthProvider()

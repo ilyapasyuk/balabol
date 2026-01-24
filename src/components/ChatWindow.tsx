@@ -1,17 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
-import type { Chat, Message } from '../types';
-import type { User } from 'firebase/auth';
-import { useFriends } from '../hooks/useFriends';
-import AddParticipantsModal from './AddParticipantsModal';
+import type { User } from 'firebase/auth'
+import { useEffect, useRef, useState } from 'react'
+import { useFriends } from '../hooks/useFriends'
+import type { Chat, Message } from '../types'
+import AddParticipantsModal from './AddParticipantsModal'
 
 interface ChatWindowProps {
-  chat: Chat | undefined;
-  messages: Message[];
-  onSendMessage: (text: string) => void;
-  onStartVideoCall: () => void;
-  currentUser: User;
-  onAddParticipants: (chatId: string, participantIds: string[]) => Promise<void>;
-  onBack?: () => void;
+  chat: Chat | undefined
+  messages: Message[]
+  onSendMessage: (text: string) => void
+  onStartVideoCall: () => void
+  currentUser: User
+  onAddParticipants: (chatId: string, participantIds: string[]) => Promise<void>
+  onBack?: () => void
 }
 
 export default function ChatWindow({
@@ -23,36 +23,36 @@ export default function ChatWindow({
   onAddParticipants,
   onBack,
 }: ChatWindowProps) {
-  const [inputText, setInputText] = useState('');
-  const [isAddParticipantsModalOpen, setIsAddParticipantsModalOpen] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const { friends } = useFriends(currentUser.uid);
+  const [inputText, setInputText] = useState('')
+  const [isAddParticipantsModalOpen, setIsAddParticipantsModalOpen] = useState(false)
+  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const { friends } = useFriends(currentUser.uid)
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  })
 
   const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+    e.preventDefault()
     if (inputText.trim()) {
-      onSendMessage(inputText);
-      setInputText('');
+      onSendMessage(inputText)
+      setInputText('')
     }
-  };
+  }
 
   const getChatDisplayName = (chat: Chat) => {
     if (chat.type === 'private') {
-      const otherParticipantId = chat.participants.find((id) => id !== currentUser.uid);
+      const otherParticipantId = chat.participants.find(id => id !== currentUser.uid)
       if (otherParticipantId) {
-        const friend = friends.find((f) => f.uid === otherParticipantId);
-        return friend?.displayName || friend?.email || otherParticipantId;
+        const friend = friends.find(f => f.uid === otherParticipantId)
+        return friend?.displayName || friend?.email || otherParticipantId
       }
-      return 'Приватный чат';
+      return 'Приватный чат'
     }
-    return chat.name || 'Групповой чат';
-  };
+    return chat.name || 'Групповой чат'
+  }
 
-  if (!chat) return null;
+  if (!chat) return null
 
   return (
     <div className="flex-1 flex flex-col min-w-0">
@@ -108,8 +108,11 @@ export default function ChatWindow({
             Нет сообщений. Начните общение!
           </div>
         ) : (
-          messages.map((message) => (
-            <div key={message.id} className="flex flex-col max-w-[85%] md:max-w-[70%]">
+          messages.map(message => (
+            <div
+              key={message.id}
+              className="flex flex-col max-w-[85%] md:max-w-[70%]"
+            >
               <div className="text-xs text-gray-500 mb-1">{message.userName}</div>
               <div className="bg-white rounded-lg p-2 md:p-3 shadow-sm border border-gray-200">
                 <p className="text-gray-800 text-sm md:text-base break-words">{message.text}</p>
@@ -126,12 +129,15 @@ export default function ChatWindow({
         <div ref={messagesEndRef} />
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white border-t border-gray-200 p-2 md:p-4">
+      <form
+        onSubmit={handleSubmit}
+        className="bg-white border-t border-gray-200 p-2 md:p-4"
+      >
         <div className="flex gap-2">
           <input
             type="text"
             value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
+            onChange={e => setInputText(e.target.value)}
             placeholder="Введите сообщение..."
             className="flex-1 px-3 md:px-4 py-2 md:py-2 text-sm md:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
@@ -151,11 +157,11 @@ export default function ChatWindow({
           currentUser={currentUser}
           chatId={chat.id}
           existingParticipants={chat.participants}
-          onAddParticipants={async (participantIds) => {
-            await onAddParticipants(chat.id, participantIds);
+          onAddParticipants={async participantIds => {
+            await onAddParticipants(chat.id, participantIds)
           }}
         />
       )}
     </div>
-  );
+  )
 }

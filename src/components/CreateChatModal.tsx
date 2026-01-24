@@ -1,39 +1,39 @@
-import type { User } from 'firebase/auth';
-import { useState } from 'react';
-import { useChats } from '../hooks/useChats';
+import type { User } from 'firebase/auth'
+import { useState } from 'react'
+import { useChats } from '../hooks/useChats'
 
 interface CreateChatModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  currentUser: User;
+  isOpen: boolean
+  onClose: () => void
+  currentUser: User
 }
 
 export default function CreateChatModal({ isOpen, onClose, currentUser }: CreateChatModalProps) {
-  const { createGroupChat } = useChats(currentUser.uid);
-  const [chatName, setChatName] = useState('');
-  const [participantEmails, setParticipantEmails] = useState('');
-  const [loading, setLoading] = useState(false);
+  const { createGroupChat } = useChats(currentUser.uid)
+  const [chatName, setChatName] = useState('')
+  const [participantEmails, setParticipantEmails] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  if (!isOpen) return null;
+  if (!isOpen) return null
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!chatName.trim()) return;
+    e.preventDefault()
+    if (!chatName.trim()) return
 
-    setLoading(true);
+    setLoading(true)
     try {
       // В реальном приложении здесь нужно получить userId по email
       // Для примера используем пустой массив
-      await createGroupChat(chatName.trim(), currentUser.uid, []);
-      setChatName('');
-      setParticipantEmails('');
-      onClose();
+      await createGroupChat(chatName.trim(), currentUser.uid, [])
+      setChatName('')
+      setParticipantEmails('')
+      onClose()
     } catch (error) {
-      console.error('Ошибка создания чата:', error);
+      console.error('Ошибка создания чата:', error)
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
@@ -41,14 +41,17 @@ export default function CreateChatModal({ isOpen, onClose, currentUser }: Create
         <h2 className="text-lg md:text-xl font-semibold mb-4">Создать групповой чат</h2>
         <form onSubmit={handleSubmit}>
           <div className="mb-4">
-            <label htmlFor="chat-name" className="block text-sm font-medium text-gray-700 mb-2">
+            <label
+              htmlFor="chat-name"
+              className="block text-sm font-medium text-gray-700 mb-2"
+            >
               Название чата
             </label>
             <input
               id="chat-name"
               type="text"
               value={chatName}
-              onChange={(e) => setChatName(e.target.value)}
+              onChange={e => setChatName(e.target.value)}
               className="w-full px-3 py-2 text-sm md:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="Введите название"
               required
@@ -65,7 +68,7 @@ export default function CreateChatModal({ isOpen, onClose, currentUser }: Create
               id="participant-emails"
               type="text"
               value={participantEmails}
-              onChange={(e) => setParticipantEmails(e.target.value)}
+              onChange={e => setParticipantEmails(e.target.value)}
               className="w-full px-3 py-2 text-sm md:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="user1@example.com, user2@example.com"
             />
@@ -89,5 +92,5 @@ export default function CreateChatModal({ isOpen, onClose, currentUser }: Create
         </form>
       </div>
     </div>
-  );
+  )
 }
