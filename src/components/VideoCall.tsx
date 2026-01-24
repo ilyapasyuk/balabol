@@ -184,8 +184,8 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
   const participantCount = participants.length;
 
   return (
-    <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-6">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-4xl p-4 space-y-4">
+    <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-3 sm:p-6">
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-4xl p-4 space-y-4 max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] overflow-y-auto">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-lg font-semibold text-gray-800 flex items-center gap-2">
@@ -213,15 +213,15 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-gray-900 rounded-lg overflow-hidden relative">
-            <video ref={localVideoRef} autoPlay muted playsInline className="w-full h-full" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+          <div className="bg-gray-900 rounded-lg overflow-hidden relative aspect-video max-h-[35dvh] md:max-h-none">
+            <video ref={localVideoRef} autoPlay muted playsInline className="w-full h-full object-cover" />
             <span className="absolute bottom-2 left-2 text-xs text-white bg-black/60 px-2 py-1 rounded">
               Вы
             </span>
           </div>
-          <div className="bg-gray-900 rounded-lg overflow-hidden relative">
-            <video ref={remoteVideoRef} autoPlay playsInline className="w-full h-full" />
+          <div className="bg-gray-900 rounded-lg overflow-hidden relative aspect-video max-h-[35dvh] md:max-h-none">
+            <video ref={remoteVideoRef} autoPlay playsInline className="w-full h-full object-cover" />
             <span className="absolute bottom-2 left-2 text-xs text-white bg-black/60 px-2 py-1 rounded">
               Собеседник
             </span>
