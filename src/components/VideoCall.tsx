@@ -1,159 +1,226 @@
 import { useEffect, useRef, useState } from 'react';
-import { ref, onValue, push, off } from 'firebase/database';
+import { get, onValue, off, push, ref, remove, set } from 'firebase/database';
 import { database } from '../config/firebase';
-import { useWebRTC } from '../hooks/useWebRTC';
-import type { CallOffer } from '../types';
 
 interface VideoCallProps {
   chatId: string;
   userId: string;
+  participants: string[];
   onClose: () => void;
 }
 
+const createPeerConnection = () =>
+  new RTCPeerConnection({
+    iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+  });
 
-
-
-
-
-
-
-export default function VideoCall({ chatId, userId, onClose }: VideoCallProps) {
-  const {
-    localStream,
-    remoteStream,
-    isCallActive,
-    startCall,
-    endCall,
-    createOffer,
-    createAnswer,
-    addIceCandidate,
-    setRemoteDescription,
-  } = useWebRTC();
-
-  const localVideoRef = useRef<HTMLVideoElement>(null);
-  const remoteVideoRef = useRef<HTMLVideoElement>(null);
-  const [isInitiator, setIsInitiator] = useState(false);
-  const callRef = useRef<ReturnType<typeof onValue> | null>(null);
+export default function VideoCall({ chatId, userId, participants, onClose }: VideoCallProps) {
+  const localVideoRef = useRef<HTMLVideoElement | null>(null);
+  const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
+  const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
+  const localStreamRef = useRef<MediaStream | null>(null);
+  const isInitiatorRef = useRef(false);
+  const offerCandidatesSeenRef = useRef<Set<string>>(new Set());
+  const answerCandidatesSeenRef = useRef<Set<string>>(new Set());
+  const [status, setStatus] = useState('Подключение...');
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (localStream && localVideoRef.current) {
-      localVideoRef.current.srcObject = localStream;
-    }
-  }, [localStream]);
+    let isActive = true;
 
-  useEffect(() => {
-    if (remoteStream && remoteVideoRef.current) {
-      remoteVideoRef.current.srcObject = remoteStream;
-    }
-  }, [remoteStream]);
+    const peerConnection = createPeerConnection();
+    peerConnectionRef.current = peerConnection;
 
-  useEffect(() => {
-    const callsRef = ref(database, `calls/${chatId}`);
-    callRef.current = onValue(callsRef, async (snapshot) => {
-      const data = snapshot.val();
-      if (!data) return;
-
-      const offers = Object.values(data) as CallOffer[];
-      const latestOffer = offers
-        .filter((offer) => offer.to === userId)
-        .sort((a, b) => b.timestamp - a.timestamp)[0];
-
-      if (!latestOffer) return;
-
-      if (latestOffer.type === 'offer' && !isCallActive) {
-        setIsInitiator(false);
-        await startCall();
-        const answer = await createAnswer(latestOffer.data as RTCSessionDescriptionInit);
-        await push(callsRef, {
-          type: 'answer',
-          from: userId,
-          to: latestOffer.from,
-          data: answer,
-          timestamp: Date.now(),
-        });
-      } else if (latestOffer.type === 'answer' && isInitiator && isCallActive) {
-        await setRemoteDescription(latestOffer.data as RTCSessionDescriptionInit);
-      } else if (latestOffer.type === 'ice-candidate') {
-        await addIceCandidate(latestOffer.data as RTCIceCandidateInit);
-      }
-    });
-
-    return () => {
-      if (callRef.current) {
-        off(callsRef, 'value', callRef.current);
+    const updateConnectionStatus = (state: RTCPeerConnectionState) => {
+      if (!isActive) return;
+      switch (state) {
+        case 'connected':
+          setStatus('Соединено');
+          break;
+        case 'connecting':
+          setStatus('Соединение...');
+          break;
+        case 'disconnected':
+          setStatus('Связь прервана');
+          break;
+        case 'failed':
+          setStatus('Ошибка соединения');
+          break;
+        case 'closed':
+          setStatus('Звонок завершен');
+          break;
+        default:
+          setStatus('Подключение...');
       }
     };
-  }, [chatId, userId, isCallActive, isInitiator, startCall, createAnswer, addIceCandidate]);
 
-  const handleStartCall = async () => {
-    setIsInitiator(true);
-    await startCall();
-    const offer = await createOffer();
-    const callsRef = ref(database, `calls/${chatId}`);
-    await push(callsRef, {
-      type: 'offer',
-      from: userId,
-      to: chatId,
-      data: offer,
-      timestamp: Date.now(),
-    });
-  };
+    peerConnection.onconnectionstatechange = () => {
+      updateConnectionStatus(peerConnection.connectionState);
+    };
 
-  const handleEndCall = () => {
-    endCall();
-    onClose();
-  };
+    peerConnection.onicecandidate = (event) => {
+      if (!event.candidate) return;
+      const candidatesRef = ref(
+        database,
+        `calls/${chatId}/${isInitiatorRef.current ? 'offerCandidates' : 'answerCandidates'}`,
+      );
+      void push(candidatesRef, event.candidate.toJSON());
+    };
+
+    peerConnection.ontrack = (event) => {
+      if (remoteVideoRef.current) {
+        remoteVideoRef.current.srcObject = event.streams[0];
+      }
+      if (isActive) {
+        setStatus('Соединено');
+      }
+    };
+
+    const offerRef = ref(database, `calls/${chatId}/offer`);
+    const answerRef = ref(database, `calls/${chatId}/answer`);
+    const offerCandidatesRef = ref(database, `calls/${chatId}/offerCandidates`);
+    const answerCandidatesRef = ref(database, `calls/${chatId}/answerCandidates`);
+    const callRef = ref(database, `calls/${chatId}`);
+
+    const handleRemoteCandidate = async (candidate: RTCIceCandidateInit) => {
+      if (!peerConnectionRef.current) return;
+      try {
+        await peerConnectionRef.current.addIceCandidate(new RTCIceCandidate(candidate));
+      } catch {
+        // ignore invalid candidates during teardown
+      }
+    };
+
+    const listenForCandidates = (candidatesRef: ReturnType<typeof ref>, seenSet: Set<string>) =>
+      onValue(candidatesRef, (snapshot) => {
+        snapshot.forEach((child) => {
+          if (!child.key) return;
+          if (!seenSet.has(child.key)) {
+            seenSet.add(child.key);
+            void handleRemoteCandidate(child.val() as RTCIceCandidateInit);
+          }
+        });
+      });
+
+    const initMedia = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        localStreamRef.current = stream;
+        if (localVideoRef.current) {
+          localVideoRef.current.srcObject = stream;
+        }
+        stream.getTracks().forEach((track) => peerConnection.addTrack(track, stream));
+
+        const offerSnapshot = await get(offerRef);
+        if (offerSnapshot.exists()) {
+          isInitiatorRef.current = false;
+          setStatus('Подключение к собеседнику');
+          const offerData = offerSnapshot.val() as RTCSessionDescriptionInit;
+          await peerConnection.setRemoteDescription(
+            new RTCSessionDescription({ sdp: offerData.sdp, type: offerData.type }),
+          );
+          const answer = await peerConnection.createAnswer();
+          await peerConnection.setLocalDescription(answer);
+          await set(answerRef, {
+            sdp: peerConnection.localDescription?.sdp,
+            type: peerConnection.localDescription?.type,
+            from: userId,
+          });
+          listenForCandidates(offerCandidatesRef, offerCandidatesSeenRef.current);
+        } else {
+          isInitiatorRef.current = true;
+          setStatus('Ожидание второго участника');
+          await set(callRef, { active: true, startedAt: Date.now() });
+          const offer = await peerConnection.createOffer();
+          await peerConnection.setLocalDescription(offer);
+          await set(offerRef, {
+            sdp: peerConnection.localDescription?.sdp,
+            type: peerConnection.localDescription?.type,
+            from: userId,
+          });
+          listenForCandidates(answerCandidatesRef, answerCandidatesSeenRef.current);
+        }
+
+        onValue(answerRef, async (snapshot) => {
+          if (!isInitiatorRef.current) return;
+          if (!snapshot.exists()) return;
+          if (peerConnection.remoteDescription) return;
+          const answerData = snapshot.val() as RTCSessionDescriptionInit;
+          await peerConnection.setRemoteDescription(
+            new RTCSessionDescription({ sdp: answerData.sdp, type: answerData.type }),
+          );
+        });
+
+        onValue(callRef, (snapshot) => {
+          if (!snapshot.exists() && isActive) {
+            setStatus('Звонок завершен');
+          }
+        });
+      } catch (err) {
+        if (isActive) {
+          setError('Нет доступа к камере или микрофону');
+        }
+      }
+    };
+
+    void initMedia();
+
+    return () => {
+      isActive = false;
+      remove(callRef);
+      off(answerRef);
+      off(offerRef);
+      off(offerCandidatesRef);
+      off(answerCandidatesRef);
+      peerConnection.getSenders().forEach((sender) => sender.track?.stop());
+      peerConnection.close();
+      localStreamRef.current?.getTracks().forEach((track) => track.stop());
+      localStreamRef.current = null;
+      peerConnectionRef.current = null;
+    };
+  }, [chatId, userId]);
+
+  const participantCount = participants.length;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center">
-      <div className="relative w-full h-full max-w-6xl max-h-[90vh] flex flex-col">
-        <div className="flex-1 grid grid-cols-2 gap-4 p-4">
-          <div className="relative bg-gray-900 rounded-lg overflow-hidden">
-            <video
-              ref={localVideoRef}
-              autoPlay
-              muted
-              playsInline
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute bottom-4 left-4 text-white bg-black bg-opacity-50 px-3 py-1 rounded">
-              Вы
-            </div>
+    <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-6">
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-4xl p-4 space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-lg font-semibold text-gray-800">Видеозвонок</h3>
+            <p className="text-sm text-gray-500">
+              {status}
+              {participantCount > 0 ? ` • участников: ${participantCount}` : ''}
+            </p>
           </div>
-          <div className="relative bg-gray-900 rounded-lg overflow-hidden">
-            {remoteStream ? (
-              <video
-                ref={remoteVideoRef}
-                autoPlay
-                playsInline
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="flex items-center justify-center h-full text-white">
-                Ожидание подключения...
-              </div>
-            )}
-            <div className="absolute bottom-4 left-4 text-white bg-black bg-opacity-50 px-3 py-1 rounded">
-              Собеседник
-            </div>
-          </div>
-        </div>
-
-        <div className="flex justify-center gap-4 p-4">
-          {!isCallActive ? (
-            <button
-              onClick={handleStartCall}
-              className="px-6 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
-            >
-              Начать звонок
-            </button>
-          ) : null}
           <button
-            onClick={handleEndCall}
-            className="px-6 py-3 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
           >
             Завершить
           </button>
+        </div>
+
+        {error && (
+          <div className="bg-red-50 text-red-700 border border-red-200 rounded-lg p-3 text-sm">
+            {error}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="bg-gray-900 rounded-lg overflow-hidden relative">
+            <video ref={localVideoRef} autoPlay muted playsInline className="w-full h-full" />
+            <span className="absolute bottom-2 left-2 text-xs text-white bg-black/60 px-2 py-1 rounded">
+              Вы
+            </span>
+          </div>
+          <div className="bg-gray-900 rounded-lg overflow-hidden relative">
+            <video ref={remoteVideoRef} autoPlay playsInline className="w-full h-full" />
+            <span className="absolute bottom-2 left-2 text-xs text-white bg-black/60 px-2 py-1 rounded">
+              Собеседник
+            </span>
+          </div>
         </div>
       </div>
     </div>
