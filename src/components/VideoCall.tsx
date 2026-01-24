@@ -1,4 +1,4 @@
-import { off, onValue, push, ref } from 'firebase/database'
+import { off, onValue, push, ref, remove } from 'firebase/database'
 import { useEffect, useRef, useState } from 'react'
 import { database } from '../config/firebase'
 import { useWebRTC } from '../hooks/useWebRTC'
@@ -28,71 +28,33 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
   const localVideoRef = useRef<HTMLVideoElement>(null)
   const remoteVideoRef = useRef<HTMLVideoElement>(null)
   const [isInitiator, setIsInitiator] = useState(false)
-  const callRef = useRef<ReturnType<typeof onValue> | null>(null)
+  const [connectionStatus, setConnectionStatus] = useState<string>('Ожидание...')
   const processedOffersRef = useRef<Set<string>>(new Set())
 
-  // Refs для использования в callback (избегаем stale closures)
-  const isInitiatorRef = useRef(false)
-  const isCallActiveRef = useRef(false)
-
-  // Синхронизируем refs с состоянием
-  useEffect(() => {
-    isInitiatorRef.current = isInitiator
-  }, [isInitiator])
-
-  useEffect(() => {
-    isCallActiveRef.current = isCallActive
-  }, [isCallActive])
-
-  // Определяем ID другого участника
   const otherParticipantId = participants.find(id => id !== userId)
 
+  // Устанавливаем локальное видео
   useEffect(() => {
-    if (localVideoRef.current) {
-      if (localStream) {
-        localVideoRef.current.srcObject = localStream
-        localVideoRef.current.play().catch(error => {
-          console.error('Ошибка воспроизведения локального видео:', error)
-        })
-      } else {
-        localVideoRef.current.srcObject = null
-      }
+    if (localVideoRef.current && localStream) {
+      localVideoRef.current.srcObject = localStream
     }
   }, [localStream])
 
+  // Устанавливаем удалённое видео
   useEffect(() => {
-    if (remoteVideoRef.current) {
-      if (remoteStream) {
-        console.log(
-          'Устанавливаем remoteStream в video элемент:',
-          remoteStream.getTracks().length,
-          'треков',
-        )
-        const currentSrc = remoteVideoRef.current.srcObject
-        if (currentSrc !== remoteStream) {
-          remoteVideoRef.current.srcObject = remoteStream
-          remoteVideoRef.current
-            .play()
-            .then(() => {
-              console.log('Удаленное видео воспроизводится')
-            })
-            .catch(error => {
-              console.error('Ошибка воспроизведения удаленного видео:', error)
-            })
-        }
-      } else {
-        if (remoteVideoRef.current.srcObject) {
-          remoteVideoRef.current.srcObject = null
-        }
-      }
+    if (remoteVideoRef.current && remoteStream) {
+      remoteVideoRef.current.srcObject = remoteStream
+      setConnectionStatus('Подключено')
     }
   }, [remoteStream])
 
+  // Слушаем сигналы от Firebase
   useEffect(() => {
     if (!otherParticipantId) return
 
     const callsRef = ref(database, `calls/${chatId}`)
-    callRef.current = onValue(callsRef, async snapshot => {
+
+    const unsubscribe = onValue(callsRef, async snapshot => {
       const data = snapshot.val()
       if (!data) return
 
@@ -107,16 +69,14 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
         try {
           if (offer.type === 'offer' && !isCallActive && offer.from === otherParticipantId) {
             console.log('Получен offer, отвечаем...')
+            setConnectionStatus('Входящий звонок...')
             setIsInitiator(false)
 
-            // Сначала получаем локальный поток и добавляем треки
             await startCall()
-            console.log('Локальный поток получен для ответа')
+            setConnectionStatus('Подключение...')
 
-            // Небольшая задержка для стабилизации
             await new Promise(resolve => setTimeout(resolve, 100))
 
-            // Теперь создаем answer (треки уже добавлены)
             const answer = await createAnswer(offer.data as RTCSessionDescriptionInit)
             console.log('Answer создан:', answer.type)
 
@@ -127,9 +87,7 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
               data: answer,
               timestamp: Date.now(),
             })
-            console.log('Answer отправлен')
 
-            // Настраиваем отправку ICE кандидатов для ответчика
             sendIceCandidate?.(chatId, userId, otherParticipantId)
           } else if (
             offer.type === 'answer' &&
@@ -137,23 +95,21 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
             isCallActive &&
             offer.from === otherParticipantId
           ) {
-            console.log('Получен answer, устанавливаем remote description')
+            console.log('Получен answer')
+            setConnectionStatus('Устанавливаем соединение...')
             await setRemoteDescription(offer.data as RTCSessionDescriptionInit)
-            console.log('Remote description установлен')
           } else if (offer.type === 'ice-candidate' && offer.from === otherParticipantId) {
-            console.log('Получен ICE candidate')
             await addIceCandidate(offer.data as RTCIceCandidateInit)
           }
         } catch (error) {
-          console.error('Ошибка обработки сигнала:', error, offer)
+          console.error('Ошибка обработки сигнала:', error)
+          setConnectionStatus('Ошибка соединения')
         }
       }
     })
 
     return () => {
-      if (callRef.current) {
-        off(callsRef, 'value', callRef.current)
-      }
+      off(callsRef, 'value', unsubscribe as unknown as ReturnType<typeof onValue>)
     }
   }, [
     chatId,
@@ -176,9 +132,10 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
 
     try {
       setIsInitiator(true)
-      console.log('Начинаем звонок...')
+      setConnectionStatus('Запуск камеры...')
+
       await startCall()
-      console.log('Локальный поток получен')
+      setConnectionStatus('Вызываем...')
 
       const offer = await createOffer()
       console.log('Offer создан:', offer.type)
@@ -191,22 +148,29 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
         data: offer,
         timestamp: Date.now(),
       })
-      console.log('Offer отправлен')
 
-      // Настраиваем отправку ICE кандидатов
       sendIceCandidate?.(chatId, userId, otherParticipantId)
     } catch (error) {
       console.error('Ошибка начала звонка:', error)
+      setConnectionStatus('Ошибка')
     }
   }
 
-  const handleEndCall = () => {
+  const handleEndCall = async () => {
     endCall()
     processedOffersRef.current.clear()
+
+    // Очищаем данные звонка в Firebase
+    try {
+      const callsRef = ref(database, `calls/${chatId}`)
+      await remove(callsRef)
+    } catch (e) {
+      console.error('Ошибка очистки звонка:', e)
+    }
+
     onClose()
   }
 
-  // Очистка при размонтировании
   useEffect(() => {
     return () => {
       endCall()
@@ -215,9 +179,18 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
   }, [endCall])
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 bg-black bg-opacity-95 z-50 flex items-center justify-center">
       <div className="relative w-full h-full max-w-6xl max-h-[90vh] flex flex-col p-2 md:p-4">
-        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4">
+        {/* Статус соединения */}
+        <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-10">
+          <div className="bg-black bg-opacity-60 text-white px-4 py-2 rounded-full text-sm">
+            {connectionStatus}
+          </div>
+        </div>
+
+        {/* Видео контейнер */}
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4 mt-12">
+          {/* Локальное видео */}
           <div className="relative bg-gray-900 rounded-lg overflow-hidden order-2 md:order-1">
             {localStream ? (
               <video
@@ -233,9 +206,11 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
               </div>
             )}
             <div className="absolute bottom-2 md:bottom-4 left-2 md:left-4 text-white bg-black bg-opacity-50 px-2 md:px-3 py-1 rounded text-xs md:text-sm">
-              Вы {localStream ? '✓' : ''}
+              Вы
             </div>
           </div>
+
+          {/* Удалённое видео */}
           <div className="relative bg-gray-900 rounded-lg overflow-hidden order-1 md:order-2">
             {remoteStream ? (
               <video
@@ -243,11 +218,10 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
                 autoPlay
                 playsInline
                 className="w-full h-full object-cover"
-                muted={false}
               />
             ) : (
               <div className="flex items-center justify-center h-full text-white text-sm md:text-base">
-                Ожидание подключения...
+                Ожидание подключения собеседника...
               </div>
             )}
             <div className="absolute bottom-2 md:bottom-4 left-2 md:left-4 text-white bg-black bg-opacity-50 px-2 md:px-3 py-1 rounded text-xs md:text-sm">
@@ -256,22 +230,41 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
           </div>
         </div>
 
+        {/* Кнопки управления */}
         <div className="flex justify-center gap-2 md:gap-4 p-2 md:p-4">
-          {!isCallActive ? (
+          {!isCallActive && (
             <button
               onClick={handleStartCall}
-              className="px-4 md:px-6 py-2 md:py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors text-sm md:text-base touch-manipulation"
+              className="px-4 md:px-6 py-2 md:py-3 bg-green-500 text-white rounded-full hover:bg-green-600 transition-colors text-sm md:text-base touch-manipulation flex items-center gap-2"
               type="button"
             >
-              Начать звонок
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <title>Позвонить</title>
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+                />
+              </svg>
+              Позвонить
             </button>
-          ) : null}
+          )}
           <button
             onClick={handleEndCall}
-            className="px-4 md:px-6 py-2 md:py-3 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors text-sm md:text-base touch-manipulation"
+            className="px-4 md:px-6 py-2 md:py-3 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors text-sm md:text-base touch-manipulation flex items-center gap-2"
             type="button"
           >
-            Завершить
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <title>Завершить</title>
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M16 8l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M5 3a2 2 0 00-2 2v1c0 8.284 6.716 15 15 15h1a2 2 0 002-2v-3.28a1 1 0 00-.684-.948l-4.493-1.498a1 1 0 00-1.21.502l-1.13 2.257a11.042 11.042 0 01-5.516-5.517l2.257-1.128a1 1 0 00.502-1.21L9.228 3.683A1 1 0 008.279 3H5z"
+              />
+            </svg>
+            {isCallActive ? 'Завершить' : 'Закрыть'}
           </button>
         </div>
       </div>
