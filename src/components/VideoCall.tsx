@@ -34,7 +34,6 @@ export default function VideoCall({ chatId, userId, participants, onClose }: Vid
   // Refs для использования в callback (избегаем stale closures)
   const isInitiatorRef = useRef(false)
   const isCallActiveRef = useRef(false)
-  const isProcessingRef = useRef(false)
 
   // Синхронизируем refs с состоянием
   useEffect(() => {

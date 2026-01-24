@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import ChatSidebar from '../components/ChatSidebar'
 import ChatWindow from '../components/ChatWindow'
 import VideoCall from '../components/VideoCall'
@@ -11,30 +11,12 @@ export default function ChatPage() {
   const { chats, loading: chatsLoading, addParticipantsToChat } = useChats(user?.uid || null)
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null)
   const [isVideoCallActive, setIsVideoCallActive] = useState(false)
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const { messages, sendMessage } = useChat(selectedChatId)
 
   const selectedChat = chats.find(chat => chat.id === selectedChatId)
 
-  // Закрываем сайдбар при выборе чата на мобильных
-  useEffect(() => {
-    if (selectedChatId && window.innerWidth < 768) {
-      setIsSidebarOpen(false)
-    }
-  }, [selectedChatId])
-
-  // Открываем сайдбар когда нет выбранного чата на мобильных
-  useEffect(() => {
-    if (!selectedChatId && window.innerWidth < 768) {
-      setIsSidebarOpen(true)
-    }
-  }, [selectedChatId])
-
   const handleSelectChat = (chatId: string) => {
     setSelectedChatId(chatId)
-    if (window.innerWidth < 768) {
-      setIsSidebarOpen(false)
-    }
   }
 
   if (!user) return null
@@ -48,7 +30,6 @@ export default function ChatPage() {
         onSelectChat={handleSelectChat}
         user={user}
         onSignOut={signOut}
-        onClose={() => setIsSidebarOpen(false)}
       />
       {selectedChatId ? (
         <>
@@ -61,12 +42,7 @@ export default function ChatPage() {
             onAddParticipants={async (chatId, participantIds) => {
               await addParticipantsToChat(chatId, participantIds)
             }}
-            onBack={() => {
-              setSelectedChatId(null)
-              if (window.innerWidth < 768) {
-                setIsSidebarOpen(true)
-              }
-            }}
+            onBack={() => setSelectedChatId(null)}
           />
           {isVideoCallActive && selectedChat && (
             <VideoCall
