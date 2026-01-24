@@ -1,5 +1,5 @@
 import type { User } from 'firebase/auth';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import {
   ArrowRightOnRectangleIcon,
   ChatBubbleLeftRightIcon,
@@ -15,7 +15,6 @@ import type { Chat } from '../types';
 import AddFriendModal from './AddFriendModal';
 import CreateChatModal from './CreateChatModal';
 import FriendsList from './FriendsList';
-import LoadingSpinner from './LoadingSpinner';
 
 interface ChatSidebarProps {
   chats: Chat[];
@@ -43,7 +42,7 @@ export default function ChatSidebar({
   const [isAddFriendModalOpen, setIsAddFriendModalOpen] = useState(false);
   const { friends } = useFriends(user.uid);
   const chatParticipantIds = chats.flatMap((chat) => chat.participants || []);
-  const { profiles } = useUserProfiles([
+  const { profiles, loading: profilesLoading } = useUserProfiles([
     ...friends.map((friend) => friend.uid),
     ...chatParticipantIds,
   ]);
@@ -53,6 +52,9 @@ export default function ChatSidebar({
       const otherParticipantId = chat.participants.find((id) => id !== user.uid);
       if (otherParticipantId) {
         const friendProfile = profiles[otherParticipantId];
+        if (profilesLoading && !friendProfile) {
+          return 'Загрузка';
+        }
         return friendProfile?.displayName || friendProfile?.email || otherParticipantId;
       }
       return 'Приватный чат';
@@ -67,6 +69,9 @@ export default function ChatSidebar({
 
   const renderAvatar = (chat: Chat) => {
     if (chat.type === 'private') {
+      if (profilesLoading) {
+        return <div className="w-10 h-10 shrink-0 rounded-full bg-gray-200 animate-pulse" />;
+      }
       const otherParticipantId = chat.participants.find((id) => id !== user.uid);
       const profile = otherParticipantId ? profiles[otherParticipantId] : undefined;
       const label = profile?.displayName || profile?.email || otherParticipantId || 'Пользователь';
@@ -130,6 +135,23 @@ export default function ChatSidebar({
       </div>
     );
   };
+
+  const ChatsSkeleton = () => (
+    <div className="px-4 py-3 space-y-3">
+      {Array.from({ length: 6 }).map((_, index) => (
+        <div
+          key={`chat-skeleton-${index}`}
+          className="flex items-center gap-3 rounded-xl bg-gray-50/80 px-3 py-3 shadow-sm"
+        >
+          <div className="w-10 h-10 shrink-0 rounded-full bg-gray-200 animate-pulse" />
+          <div className="flex-1 space-y-2">
+            <div className="h-3 w-40 max-w-full rounded-full bg-gray-200 animate-pulse" />
+            <div className="h-2.5 w-24 max-w-[70%] rounded-full bg-gray-100 animate-pulse" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 
   return (
     <>
@@ -201,40 +223,42 @@ export default function ChatSidebar({
 
         <div className="flex-1 overflow-y-auto">
           {activeTab === 'chats' ? (
-            loading ? (
-              <div className="flex justify-center p-4">
-                <LoadingSpinner />
-              </div>
-            ) : chats.length === 0 ? (
-              <div className="p-4 text-center text-gray-500">Нет чатов. Создайте новый чат.</div>
-            ) : (
-              <div className="divide-y divide-gray-200">
-                {chats.map((chat) => (
-                  <button
-                    type="button"
-                    key={chat.id}
-                    onClick={() => onSelectChat(chat.id)}
-                    className={`w-full p-4 text-left hover:bg-gray-50 transition-colors ${
-                      selectedChatId === chat.id ? 'bg-blue-50' : ''
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      {renderAvatar(chat)}
-                      <div className="min-w-0">
-                        <div className="font-semibold text-gray-800 truncate">
-                          {getChatDisplayName(chat)}
-                        </div>
-                        <div className="text-sm text-gray-500 mt-1">
-                          {chat.type === 'group'
-                            ? `${chat.participants.length} участников`
-                            : 'Приватный чат'}
+            <Suspense fallback={<ChatsSkeleton />}>
+              {loading || profilesLoading ? (
+                <ChatsSkeleton />
+              ) : chats.length === 0 ? (
+                <div className="p-4 text-center text-gray-500">
+                  Нет чатов. Создайте новый чат.
+                </div>
+              ) : (
+                <div className="divide-y divide-gray-200">
+                  {chats.map((chat) => (
+                    <button
+                      type="button"
+                      key={chat.id}
+                      onClick={() => onSelectChat(chat.id)}
+                      className={`w-full p-4 text-left hover:bg-gray-50 transition-colors ${
+                        selectedChatId === chat.id ? 'bg-blue-50' : ''
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        {renderAvatar(chat)}
+                        <div className="min-w-0">
+                          <div className="font-semibold text-gray-800 truncate">
+                            {getChatDisplayName(chat)}
+                          </div>
+                          <div className="text-sm text-gray-500 mt-1">
+                            {chat.type === 'group'
+                              ? `${chat.participants.length} участников`
+                              : 'Приватный чат'}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )
+                    </button>
+                  ))}
+                </div>
+              )}
+            </Suspense>
           ) : (
             <FriendsList user={user} onSelectChat={onSelectChat} />
           )}

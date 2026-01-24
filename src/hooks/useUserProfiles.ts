@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ref, onValue, off } from 'firebase/database';
 import { database } from '../config/firebase';
 
@@ -17,8 +17,12 @@ export function useUserProfiles(userIds: string[]) {
   }, [userIds.join('|')]);
 
   const [profiles, setProfiles] = useState<Record<string, UserProfile>>({});
+  const [loading, setLoading] = useState(false);
+  const resolvedIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
+    resolvedIdsRef.current = new Set();
+    setLoading(normalizedIds.length > 0);
     setProfiles((prev) => {
       const next: Record<string, UserProfile> = {};
       for (const id of normalizedIds) {
@@ -53,6 +57,10 @@ export function useUserProfiles(userIds: string[]) {
               [id]: { uid: id, email: null, displayName: null, photoURL: null },
             }));
           }
+          resolvedIdsRef.current.add(id);
+          if (resolvedIdsRef.current.size >= normalizedIds.length) {
+            setLoading(false);
+          }
         },
         (error) => {
           console.error('Ошибка загрузки профиля пользователя:', error);
@@ -62,6 +70,7 @@ export function useUserProfiles(userIds: string[]) {
     }
 
     return () => {
+      setLoading(false);
       for (const id of normalizedIds) {
         const userRef = ref(database, `users/${id}`);
         const unsubscribe = subscriptions.get(id);
@@ -72,5 +81,5 @@ export function useUserProfiles(userIds: string[]) {
     };
   }, [normalizedIds.join('|')]);
 
-  return { profiles };
+  return { profiles, loading };
 }
