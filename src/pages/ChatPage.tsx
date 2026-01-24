@@ -1,12 +1,12 @@
-import { useState } from 'react';
 import { ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline';
-import { useAuth } from '../hooks/useAuth';
-import { useChats } from '../hooks/useChats';
-import { useChat } from '../hooks/useChat';
-import { useUserInfo } from '../hooks/useUserInfo';
+import { useState } from 'react';
 import ChatSidebar from '../components/ChatSidebar';
 import ChatWindow from '../components/ChatWindow';
 import VideoCall from '../components/VideoCall';
+import { useAuth } from '../hooks/useAuth';
+import { useChat } from '../hooks/useChat';
+import { useChats } from '../hooks/useChats';
+import { useUserInfo } from '../hooks/useUserInfo';
 
 export default function ChatPage() {
   const { user, signOut } = useAuth();
@@ -30,7 +30,7 @@ export default function ChatPage() {
 
   return (
     <div className="flex h-[100dvh] bg-gray-50 flex-col md:flex-row">
-      <div className={`${selectedChatId ? 'hidden' : 'flex'} md:flex`}>
+      <div className={`${selectedChatId ? 'hidden' : 'flex'} md:flex flex-1 md:flex-none min-h-0`}>
         <ChatSidebar
           chats={chats}
           loading={chatsLoading}
