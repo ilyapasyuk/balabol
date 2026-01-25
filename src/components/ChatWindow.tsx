@@ -178,13 +178,6 @@ export default function ChatWindow({
               message.userId;
             const isMine = message.userId === currentUser.uid;
 
-            const ONLINE_THRESHOLD_MS = 60000;
-            const lastActiveAt = senderProfile?.lastActiveAt ?? null;
-            const isOnline =
-              typeof lastActiveAt === 'number'
-                ? Date.now() - lastActiveAt < ONLINE_THRESHOLD_MS
-                : false;
-
             return (
               <div
                 key={message.id}
@@ -192,12 +185,7 @@ export default function ChatWindow({
                   isMine ? 'self-end items-end' : 'self-start items-start'
                 }`}
               >
-                <div className="text-xs text-gray-500 mb-1 flex items-center gap-1">
-                  {!isMine && isOnline && (
-                    <span className="w-2 h-2 bg-green-500 rounded-full inline-block" />
-                  )}
-                  {isMine ? 'Вы' : senderName}
-                </div>
+                <div className="text-xs text-gray-500 mb-1">{isMine ? 'Вы' : senderName}</div>
                 <div
                   className={`rounded-2xl px-4 py-3 shadow-sm border ${
                     isMine

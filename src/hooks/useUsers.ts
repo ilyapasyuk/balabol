@@ -17,7 +17,6 @@ export function useUsers() {
         email: user.email.toLowerCase(),
         displayName: user.displayName || null,
         photoURL: user.photoURL || null,
-        lastActiveAt: null,
         createdAt: Date.now(),
       });
       console.log('Профиль пользователя создан:', user.email);
@@ -28,7 +27,6 @@ export function useUsers() {
         email: user.email.toLowerCase(),
         displayName: user.displayName || null,
         photoURL: user.photoURL || null,
-        lastActiveAt: existingData.lastActiveAt ?? null,
         createdAt: existingData.createdAt || Date.now(),
         updatedAt: Date.now(),
       });
