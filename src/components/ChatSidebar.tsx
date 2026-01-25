@@ -73,7 +73,7 @@ export default function ChatSidebar({
       const otherParticipantId = chat.participants.find((id) => id !== user.uid);
       const profile = otherParticipantId ? profiles[otherParticipantId] : undefined;
       const label = profile?.displayName || profile?.email || otherParticipantId || 'Пользователь';
-      const ONLINE_THRESHOLD_MS = 60000;
+      const ONLINE_THRESHOLD_MS = 30000;
       const lastActiveAt = profile?.lastActiveAt ?? null;
       const isOnline =
         typeof lastActiveAt === 'number'
