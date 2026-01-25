@@ -73,20 +73,31 @@ export default function ChatSidebar({
       const otherParticipantId = chat.participants.find((id) => id !== user.uid);
       const profile = otherParticipantId ? profiles[otherParticipantId] : undefined;
       const label = profile?.displayName || profile?.email || otherParticipantId || 'Пользователь';
+      const ONLINE_THRESHOLD_MS = 30000;
+      const lastActiveAt = profile?.lastActiveAt ?? null;
+      const isOnline =
+        typeof lastActiveAt === 'number'
+          ? Date.now() - lastActiveAt < ONLINE_THRESHOLD_MS
+          : false;
+      const statusDot = isOnline ? (
+        <span className="absolute bottom-0 right-0 block h-3 w-3 rounded-full border-2 border-white bg-green-500" />
+      ) : null;
       if (profile?.photoURL) {
         return (
-          <div className="w-10 h-10 shrink-0">
+          <div className="relative w-10 h-10 shrink-0">
             <img
               src={profile.photoURL}
               alt={label}
               className="w-10 h-10 rounded-full object-cover"
             />
+            {statusDot}
           </div>
         );
       }
       return (
-        <div className="w-10 h-10 shrink-0 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-semibold">
+        <div className="relative w-10 h-10 shrink-0 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-semibold">
           {getInitials(label)}
+          {statusDot}
         </div>
       );
     }
