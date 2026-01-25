@@ -7,6 +7,7 @@ export interface UserProfile {
   email: string | null;
   displayName: string | null;
   photoURL: string | null;
+  lastActiveAt: number | null;
 }
 
 export function useUserProfiles(userIds: string[]) {
@@ -49,12 +50,19 @@ export function useUserProfiles(userIds: string[]) {
                 email: data.email ?? null,
                 displayName: data.displayName ?? null,
                 photoURL: data.photoURL ?? null,
+                lastActiveAt: typeof data.lastActiveAt === 'number' ? data.lastActiveAt : null,
               },
             }));
           } else {
             setProfiles((prev) => ({
               ...prev,
-              [id]: { uid: id, email: null, displayName: null, photoURL: null },
+              [id]: {
+                uid: id,
+                email: null,
+                displayName: null,
+                photoURL: null,
+                lastActiveAt: null,
+              },
             }));
           }
           resolvedIdsRef.current.add(id);
