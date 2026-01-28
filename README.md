@@ -54,5 +54,4 @@ src/
 ├── pages/         # Страницы приложения
 ├── config/        # Конфигурация Firebase
 ├── types/         # TypeScript типы
-└── main.tsx       # Точка входа
 ```
